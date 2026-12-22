@@ -94,6 +94,9 @@ Agora a planilha tem quatro abas:
    |---|---|
    | `VITE_API_URL` | a URL que termina em `/exec` |
 
+   Se aparecer **Type**, escolha **Config**. Com **Secret**, a Vercel mostra erro ao editar, por causa do prefixo
+   `VITE_`. A URL não é secreta: quem protege os treinos é a senha.
+
 5. Clique em **Deploy** e aguarde. O endereço será algo como `https://treinos-dashboard.vercel.app`.
 
 > Se o site abrir com a faixa **"Modo demo"**, a variável não foi lida. Confira em **Settings → Environment Variables** e
@@ -229,5 +232,6 @@ Não use "Nova implantação": isso criaria outra URL, e o site continuaria na a
 | **A verificação automática parou** ou **não foi ligada** | Na planilha, rode **🏋️ Treinos → Preparar e testar**. |
 | O lembrete não chega | Use **Enviar teste**. Confira o spam e se o e-mail foi salvo. |
 | **O GitHub recusou o GITHUB_TOKEN** | O token venceu ou foi copiado errado. Gere outro (Parte 10) e troque a propriedade. |
+| **O valor é obrigatório** ao salvar as Propriedades do script | Apague no **X** as linhas com o valor vazio (`REMINDER_ERROR`, `BACKUP_ERROR` ou `TELEGRAM_CODE`) e salve. |
 | Mudei o script e nada mudou | Publique uma **Nova versão** (seção anterior). |
 | Esqueci a senha | Troque `APP_PASSWORD` nas Propriedades do script. Vale na hora, sem nova implantação. |

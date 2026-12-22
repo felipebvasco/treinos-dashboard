@@ -169,8 +169,11 @@ function prop_(name) {
   return raw == null ? '' : String(raw).replace(/[\u00AD\u200B-\u200F\u2060\uFEFF]/g, '').trim();
 }
 
+/** Valor vazio apaga a propriedade: a tela do Google não deixa salvar nada enquanto houver uma vazia. */
 function setProp_(name, value) {
-  PropertiesService.getScriptProperties().setProperty(name, value);
+  const props = PropertiesService.getScriptProperties();
+  if (value === '') props.deleteProperty(name);
+  else props.setProperty(name, value);
 }
 
 function checkPassword_(password) {
@@ -1006,6 +1009,8 @@ function prepararETestar() {
     Object.keys(TABS).forEach(tab_);
     const folder = backupFolder_();
     installTrigger_();
+    // Limpa as vazias deixadas pela versão anterior
+    ['REMINDER_ERROR', 'BACKUP_ERROR', 'TELEGRAM_CODE'].forEach(name => { if (!prop_(name)) setProp_(name, ''); });
     const password = prop_('APP_PASSWORD');
     if (password.length < MIN_PASSWORD) {
       ui.alert('Falta a senha', 'As abas e a pasta estão prontas. Agora crie a propriedade APP_PASSWORD com pelo menos ' +
