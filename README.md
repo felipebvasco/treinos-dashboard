@@ -63,7 +63,8 @@ If any row cannot be read, the whole import stops with a message instead of impo
 - **Frequency** uses the days elapsed, so the unfinished current week does not lower the average.
 - **Previous period** is compared up to the same point in time.
 - **Estimated 1RM** uses the Epley formula, load × (1 + reps / 30), only for sets of up to 12 reps.
-- **Record**: beating your own best load, estimated 1RM or, with no load, reps. The first time is the starting point.
+- **Record**: beating your own best load, estimated 1RM or reps (with no load, or at the top load in sets above 12 reps).
+  The first time is the starting point.
 
 ### Insight rules
 
@@ -71,12 +72,15 @@ Everything is computed by fixed rules in [`src/insights.js`](src/insights.js), w
 
 | Insight | Condition |
 |---|---|
-| Add load | In the last workout, 2 or more sets at the top load, all at or above the top of the goal's rep range |
+| Add load | In the last workout, 2 or more sets at the top load, all at or above the top of the goal's rep range; or all within it at RPE 7 or less |
 | Load too high for the goal | Same, with all sets below the bottom of the range |
-| Stalled or dropping | 5 or more workouts in 4 weeks, with no new best in estimated 1RM or load in the last 3. "Dropping" above 5% |
-| Few sets / many sets | Weekly average below the target, or more than 20% above it |
+| Stalled or dropping | 5 or more workouts of the exercise over 4 weeks, with no new best in the last 3: not in load, estimated 1RM or reps at the top load. "Dropping" when the mark falls more than 5% |
+| Few sets / many sets | Weekly average below the target, or direct sets more than 20% above it |
 | Imbalance | Chest vs. back, or quadriceps vs. hamstrings, with twice the direct sets or more |
-| Frequency | Weekly average at or above the goal, or at least 0.5 below it. Also warns after 7 days without training |
+| Frequency | Weekly average at or above the goal, or at least 0.5 below it. Also warns after 7 days without training, and after 14 pauses averages and suggestions |
+
+Load and stall advice covers exercises done in the last 28 days and does not apply to assisted ones, where the load is
+the help. RPE is used when present but never required.
 
 Weekly averages use up to 4 complete weeks and need at least 2. Muscles that assist in an exercise count half a set.
 

@@ -12,6 +12,9 @@ export function oneRepMax(set) {
   return set.reps === 1 ? set.kg : set.kg * (1 + set.reps / 30);
 }
 
+/** Nos exercícios assistidos, a carga é a ajuda da máquina: quanto menor, melhor. As regras de carga não se aplicam. */
+export const isAssisted = name => /assistid|assisted/i.test(name);
+
 const maxOf = values => {
   const valid = values.filter(v => v != null);
   return valid.length ? Math.max(...valid) : null;
@@ -31,8 +34,8 @@ export function exerciseHistory(sessions) {
       const entry = {
         date: session.date, start: session.start, title: session.title, sets, kg,
         reps: maxOf(sets.map(s => s.reps)),
-        oneRm: maxOf(sets.map(oneRepMax)),
-        volume: sets.reduce((n, s) => n + (s.kg ?? 0) * (s.reps ?? 0), 0),
+        oneRm: isAssisted(name) ? null : maxOf(sets.map(oneRepMax)),
+        volume: isAssisted(name) ? 0 : sets.reduce((n, s) => n + (s.kg ?? 0) * (s.reps ?? 0), 0),
         // Repetições na maior carga do dia
         repsAtTop: maxOf(sets.filter(s => (s.kg || null) === kg).map(s => s.reps)),
       };
@@ -55,16 +58,26 @@ export function bests(entries) {
 
 /**
  * Quando um exercício superou a própria marca. A primeira vez é o ponto de partida, não recorde.
- * Um registro por exercício e treino, na ordem: carga, 1RM estimado, repetições (só sem carga).
+ * Um registro por exercício e treino, na ordem: carga, 1RM estimado, repetições (sem carga, ou com a
+ * maior carga já usada quando o 1RM não é calculado).
  */
 export function records(history) {
   const out = [];
   for (const [name, entries] of history) {
-    const top = { kg: null, oneRm: null, reps: null };
+    if (isAssisted(name)) continue;
+    const top = { kg: null, oneRm: null, reps: null, repsAtKg: null };
     entries.forEach((e, i) => {
       const beat = key => i > 0 && e[key] != null && top[key] != null && e[key] > top[key] + 1e-9;
-      const kind = beat('kg') ? 'kg' : beat('oneRm') ? 'oneRm' : !e.kg && !top.kg && beat('reps') ? 'reps' : null;
-      if (kind) out.push({ name, kind, value: e[kind], before: top[kind], reps: e.repsAtTop, date: e.date, start: e.start });
+      const sameLoad = e.kg && e.kg === top.kg;
+      let record = null;
+      if (beat('kg')) record = { kind: 'kg', value: e.kg, before: top.kg };
+      else if (beat('oneRm')) record = { kind: 'oneRm', value: e.oneRm, before: top.oneRm };
+      else if (!e.kg && !top.kg && beat('reps')) record = { kind: 'reps', value: e.reps, before: top.reps };
+      else if (sameLoad && e.repsAtTop > MAX_REPS_1RM && e.repsAtTop > top.repsAtKg) record = { kind: 'reps', value: e.repsAtTop, before: top.repsAtKg, kg: e.kg };
+      if (record) out.push({ name, ...record, date: e.date, start: e.start });
+
+      if (e.kg && (!top.kg || e.kg > top.kg)) top.repsAtKg = e.repsAtTop;
+      else if (sameLoad) top.repsAtKg = Math.max(top.repsAtKg ?? 0, e.repsAtTop ?? 0);
       for (const key of ['kg', 'oneRm', 'reps']) if (e[key] != null) top[key] = Math.max(top[key] ?? 0, e[key]);
     });
   }

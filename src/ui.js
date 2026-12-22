@@ -28,12 +28,14 @@ export const exerciseLink = name => `#/exercicios?nome=${encodeURIComponent(name
 
 const RECORD = { kg: 'Carga', oneRm: '1RM estimado', reps: 'Repetições' };
 
+const recordLabel = r => (r.kg ? `Repetições com ${kg(r.kg)}` : RECORD[r.kind]);
+
 /** Lista de recordes: nome, marca nova e a anterior. */
 export function recordList(records, { showName = true } = {}) {
   const value = (r, v) => (r.kind === 'reps' ? num1(v) : r.kind === 'oneRm' ? kg1(v) : kg(v));
   return h('ul', { class: 'plain' }, records.map(r => h('li', { class: 'record' },
     showName
-      ? h('div', {}, h('a', { href: exerciseLink(r.name) }, h('strong', {}, r.name)), h('p', { class: 'sub' }, `${RECORD[r.kind]} · ${dateShort(r.date)}`))
-      : h('div', {}, h('strong', {}, RECORD[r.kind]), h('p', { class: 'sub' }, dateShort(r.date))),
+      ? h('div', {}, h('a', { href: exerciseLink(r.name) }, h('strong', {}, r.name)), h('p', { class: 'sub' }, `${recordLabel(r)} · ${dateShort(r.date)}`))
+      : h('div', {}, h('strong', {}, recordLabel(r)), h('p', { class: 'sub' }, dateShort(r.date))),
     h('p', { class: 'record-value' }, h('strong', {}, value(r, r.value)), h('span', { class: 'sub' }, ` antes ${value(r, r.before)}`)))));
 }

@@ -62,8 +62,8 @@ Se alguma linha não puder ser lida, a importação inteira para com uma mensage
 - **Frequência** usa os dias já passados, para a semana atual incompleta não baixar a média.
 - **Período anterior** é comparado até o mesmo ponto no tempo.
 - **1RM estimado** usa a fórmula de Epley, carga × (1 + repetições / 30), só em séries de até 12 repetições.
-- **Recorde**: superar a própria marca de carga, de 1RM estimado ou, sem carga, de repetições. A primeira vez é o ponto
-  de partida.
+- **Recorde**: superar a própria marca de carga, de 1RM estimado ou de repetições (sem carga, ou com a maior carga em séries acima
+  de 12). A primeira vez é o ponto de partida.
 
 ### Regras dos insights
 
@@ -71,12 +71,15 @@ Tudo é calculado por regras fixas em [`src/insights.js`](src/insights.js), sem 
 
 | Insight | Condição |
 |---|---|
-| Subir a carga | No último treino, 2 séries ou mais na maior carga, todas no topo da faixa de repetições do objetivo ou acima |
+| Subir a carga | No último treino, 2 séries ou mais na maior carga, todas no topo da faixa de repetições do objetivo ou acima; ou todas dentro da faixa com RPE de até 7 |
 | Carga alta para o objetivo | Igual, com todas as séries abaixo do mínimo da faixa |
-| Estagnado ou em queda | 5 treinos ou mais em 4 semanas, sem marca nova de 1RM estimado nem de carga nos 3 últimos. "Queda" acima de 5% |
-| Poucas séries / muitas séries | Média semanal abaixo da meta, ou mais de 20% acima dela |
+| Estagnado ou em queda | 5 ou mais treinos do exercício ao longo de 4 semanas, sem marca nova nos 3 últimos: nem carga, nem 1RM estimado, nem repetições com a maior carga. "Queda" quando a marca cai mais de 5% |
+| Poucas séries / muitas séries | Média semanal abaixo da meta, ou séries diretas mais de 20% acima dela |
 | Desequilíbrio | Peito e costas, ou quadríceps e posterior, com o dobro de séries diretas ou mais |
-| Frequência | Média semanal na meta ou acima, ou pelo menos 0,5 abaixo. Também avisa após 7 dias sem treinar |
+| Frequência | Média semanal na meta ou acima, ou pelo menos 0,5 abaixo. Também avisa após 7 dias sem treinar, e após 14 suspende médias e sugestões |
+
+Os conselhos de carga e estagnação valem para exercícios feitos nos últimos 28 dias e não se aplicam aos assistidos, em que
+a carga é a ajuda. O RPE é usado quando existe, mas não é exigido.
 
 As médias semanais usam até 4 semanas completas e precisam de pelo menos 2. Músculos que ajudam num exercício contam
 meia série.

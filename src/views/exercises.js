@@ -4,7 +4,7 @@ import { h, icon } from '../dom.js';
 import { dateFull, dateShort, kg, kg1, num, num1, plural, setText, volume } from '../format.js';
 import { analyze } from '../insights.js';
 import { preferences } from '../goals.js';
-import { bests, MAX_REPS_1RM, score } from '../progress.js';
+import { bests, isAssisted, MAX_REPS_1RM, score } from '../progress.js';
 import { exerciseLink, insightItem, recordList, segmented, table } from '../ui.js';
 
 const METRICS = {
@@ -77,6 +77,7 @@ function detail(ctx, { history, records, insights }, name) {
   const mine = records.filter(r => r.name === name);
   const notes = insights.filter(i => i.href === exerciseLink(name));
   const pct = change(entries[0], last(entries));
+  const assisted = isAssisted(name);
   const card = h('section', { class: 'card' });
   let chart;
 
@@ -108,10 +109,11 @@ function detail(ctx, { history, records, insights }, name) {
         h('p', { class: 'sub' }, `${ctx.data.exercises[name]?.group || 'Sem grupo'} · ${plural(entries.length, 'treino', 'treinos')}`,
           pct == null ? '' : ` · ${signed(pct)} desde ${dateShort(entries[0].date)}`))),
       notes.length ? h('ul', { class: 'card insights' }, notes.map(insightItem)) : '',
+      assisted ? h('p', { class: 'notice' }, 'Em exercícios assistidos, a carga é a ajuda da máquina: quanto menor, melhor. Por isso não há recordes nem conselhos de carga.') : '',
       h('div', { class: 'kpis' },
-        tile('Maior carga', best.kg && kg(best.kg.kg), best.kg, best.kg && `${num(best.kg.repsAtTop ?? 0)} rep. · ${dateShort(best.kg.date)}`),
+        assisted ? tile('Ajuda no último treino', last(entries).kg ? kg(last(entries).kg) : 'nenhuma', last(entries)) : tile('Maior carga', best.kg && kg(best.kg.kg), best.kg, best.kg && `${num(best.kg.repsAtTop ?? 0)} rep. · ${dateShort(best.kg.date)}`),
         tile('Melhor 1RM estimado', best.oneRm && kg1(best.oneRm.oneRm), best.oneRm),
-        best.kg ? tile('Maior volume num treino', best.volume && volume(best.volume.volume), best.volume) : tile('Mais repetições', best.reps && num(best.reps.reps), best.reps)),
+        best.kg && !assisted ? tile('Maior volume num treino', best.volume && volume(best.volume.volume), best.volume) : tile('Mais repetições', best.reps && num(best.reps.reps), best.reps)),
       card,
       mine.length ? h('section', { class: 'card' }, h('h2', {}, 'Recordes'), recordList(mine.slice(0, 10), { showName: false })) : ''),
   };

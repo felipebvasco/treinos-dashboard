@@ -53,4 +53,23 @@ Para o fluxo no navegador, veja "Desenvolvimento" no [README](../README.pt-BR.md
 
 ## Revisão neutra
 
-_Pendente._
+Um agente sem contexto prévio (modelo Sonnet) recebeu o pedido, o combinado e o código, e recalculou as métricas por conta
+própria: nenhuma divergência em carga, 1RM, repetições, volume e recordes.
+
+**Rodada 1: APROVADO COM RESSALVAS**, sem bloqueantes.
+
+| # | Gravidade | Ressalva | O que foi feito |
+|---|---|---|---|
+| 1 | Importante | "Estagnado" falso com séries acima de 12 repetições | Regra refeita: carga, 1RM e repetições com a maior carga contam como progresso; com teste |
+| 2 | Importante | A limitação "Ombro" deixava passar supino na máquina, crucifixo e elevação lateral | Catálogo revisto, com teste. Face pull e crucifixo invertido seguem permitidos, por usarem carga baixa |
+| 3 | Importante | "Queda" falsa ao trocar carga por peso do corpo | Só compara treinos do mesmo tipo; com teste |
+| 4 | Importante | Exercícios assistidos com a lógica invertida | Ficam fora de recordes e conselhos, com explicação na tela; com teste |
+| 5 | Importante | Acima de 12 repetições, nada era avaliado nem avisado | Avaliação por repetições na mesma carga, e o aviso de histórico usa o mesmo critério; com teste |
+| 6 | Menor | "Dias sem treinar" junto de "meta cumprida" | Corrigido |
+| 7 | Menor | "Flexão plantar", "nórdica" e "de punho" vistas como flexão de braço | Corrigido; com teste |
+| 8 | Menor | Insights não avisava sobre exercícios sem grupo | Aviso adicionado |
+| 9 | Menor | Conselhos de volume depois de uma pausa longa | Suspensos após 14 dias, com orientação de volta gradual |
+| 10 | Menor | Regras descritas de forma imprecisa no README | Texto corrigido |
+
+O revisor também notou que o RPE não era usado nas regras e que "muitas séries" era alarmista para bíceps e tríceps. Agora
+o RPE baixo indica folga para subir a carga, e só séries diretas contam para o excesso.

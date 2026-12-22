@@ -120,7 +120,7 @@ No site, abra **Configurações** (no celular, **Ajustes**) e preencha o cartão
 5. Clique em **Salvar objetivo**.
 
 Sem essa escolha, o site usa hipertrofia, 4 treinos por semana e todos os equipamentos. Os **Insights** sobre metas
-semanais aparecem com 2 semanas completas de histórico, e os de estagnação, com 5 treinos do mesmo exercício em 4 semanas.
+semanais aparecem com 2 semanas completas de histórico, e os de estagnação, com 5 treinos do mesmo exercício ao longo de 4 semanas.
 
 ## Parte 8: Colocar na tela inicial do celular
 

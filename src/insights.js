@@ -2,12 +2,13 @@
 import { CATALOG, fold, patternOf } from './catalog.js';
 import { dateShort, kg, kg1, num1, plural } from './format.js';
 import { GOALS, MAIN_GROUPS, setsTarget } from './goals.js';
-import { exerciseHistory, latestRecords, records, score } from './progress.js';
+import { exerciseHistory, isAssisted, latestRecords, records } from './progress.js';
 import { addDays, inRange, weekStart, workSets } from './stats.js';
 
 const DAY = 86400000;
 const MAX_WEEKS = 4;
 const ACTIVE_DAYS = 28;
+const PAUSE_DAYS = 14;
 
 export const RULES = { minWeeks: 2, stallSessions: 5, stallDays: 28, stallWindow: 3 };
 
@@ -45,28 +46,51 @@ export function weeklySets(sessions, exercises, range) {
 }
 
 /**
- * Sem superar a própria marca nos 3 últimos treinos, com pelo menos 5 treinos em 4 semanas. null se não for o caso.
- * Mais carga com menos repetições também é progresso, mesmo que o 1RM estimado não suba.
+ * Treinos que servem para avaliar estagnação, ou null se o histórico não basta: 5 ou mais, ao longo de 4 semanas.
+ * Só compara treinos do mesmo tipo que o último, com carga ou sem carga.
  */
-export function stall(entries) {
-  const list = entries.filter(e => score(e) != null);
-  if (list.length < RULES.stallSessions) return null;
-  const recent = list.slice(-RULES.stallWindow);
-  const before = list.slice(0, -RULES.stallWindow);
-  if ((list.at(-1).date - list[0].date) / DAY < RULES.stallDays - 1) return null;
-  const best = Math.max(...before.map(score));
-  const now = Math.max(...recent.map(score));
-  const load = l => Math.max(...l.map(e => e.kg ?? 0));
-  if (now > best + 1e-9 || load(recent) > load(before)) return null;
-  return { best, now, drop: 1 - now / best, weighted: list.at(-1).oneRm != null };
+function comparable(name, entries) {
+  if (isAssisted(name)) return null;
+  const weighted = !!entries.at(-1).kg;
+  const list = entries.filter(e => (weighted ? e.kg && e.repsAtTop : !e.kg && e.reps));
+  if (list.length < RULES.stallSessions || (list.at(-1).date - list[0].date) / DAY < RULES.stallDays - 1) return null;
+  return { weighted, recent: list.slice(-RULES.stallWindow), before: list.slice(0, -RULES.stallWindow) };
 }
 
-/** Séries na maior carga do último treino, para decidir se a carga sobe ou desce. */
-function loadAdvice(entry, [min, max]) {
-  if (!entry.kg) return null;
+const most = (list, key) => Math.max(0, ...list.map(e => e[key] ?? 0));
+const topSet = list => list.reduce((a, e) => (e.kg > a.kg || (e.kg === a.kg && e.repsAtTop > a.repsAtTop) ? e : a));
+
+/**
+ * Nenhuma marca nova nos 3 últimos treinos. Conta como progresso: mais carga, 1RM estimado maior
+ * ou mais repetições com a maior carga já usada. null se houve progresso ou se não dá para comparar.
+ */
+export function stall(name, entries) {
+  const data = comparable(name, entries);
+  if (!data) return null;
+  const { weighted, recent, before } = data;
+  if (!weighted) {
+    const [now, best] = [most(recent, 'reps'), most(before, 'reps')];
+    return now > best ? null : { label: 'Repetições', now: num1(now), best: num1(best), drop: 1 - now / best };
+  }
+  const [a, b] = [topSet(recent), topSet(before)];
+  if (a.kg > b.kg || (a.kg === b.kg && a.repsAtTop > b.repsAtTop)) return null;
+  const [now, best] = [most(recent, 'oneRm'), most(before, 'oneRm')];
+  if (now && best) return now > best + 1e-9 ? null : { label: '1RM estimado', now: kg1(now), best: kg1(best), drop: 1 - now / best };
+  // Sem 1RM dos dois lados, só a mesma carga é comparável: mudar de faixa de repetições não é estagnação
+  if (a.kg !== b.kg) return null;
+  const text = e => `${kg(e.kg)} × ${num1(e.repsAtTop)}`;
+  return { label: 'Melhor série', now: text(a), best: text(b), drop: 0 };
+}
+
+const EASY_RPE = 7;
+
+/** O que as séries com a maior carga do último treino dizem sobre a próxima: subir, descer ou nada. */
+function loadAdvice(name, entry, [min, max]) {
+  if (!entry.kg || isAssisted(name)) return null;
   const sets = entry.sets.filter(s => s.kg === entry.kg && s.reps);
   if (sets.length < 2) return null;
   if (sets.every(s => s.reps >= max)) return 'up';
+  if (sets.every(s => s.reps >= min && s.rpe != null && s.rpe <= EASY_RPE)) return 'easy';
   if (sets.every(s => s.reps < min)) return 'down';
   return null;
 }
@@ -79,7 +103,11 @@ export function analyze(data, prefs, now = new Date()) {
   const [minReps, maxReps] = goal.reps;
   const history = exerciseHistory(sessions);
   const range = fullWeeks(sessions, now);
-  const enough = range.count >= RULES.minWeeks;
+  const last = sessions.at(-1);
+  const away = last ? Math.max(0, Math.floor((now - last.date) / DAY)) : 0;
+  // Depois de uma pausa, médias de semanas vazias só diriam o óbvio
+  const paused = away >= PAUSE_DAYS;
+  const enough = range.count >= RULES.minWeeks && !paused;
   const groups = enough
     ? weeklySets(sessions, exercises, range).map(g => {
       const target = setsTarget(g.group, prefs.goal);
@@ -88,17 +116,15 @@ export function analyze(data, prefs, now = new Date()) {
     : [];
   const insights = [];
   const add = (kind, title, text, href) => insights.push({ kind, title, text, href });
-  const last = sessions.at(-1);
 
   // Frequência
-  const away = last ? Math.floor((now - last.date) / DAY) : 0;
   if (away >= 7) {
-    add('warn', `${plural(away, 'dia', 'dias')} sem treinar`, `O último treino registrado foi em ${dateShort(last.date)}. Se treinou depois disso, importe o CSV novo.`, '#/importar');
+    add('warn', `${plural(away, 'dia', 'dias')} sem treinar`, `O último treino registrado foi em ${dateShort(last.date)}. Se treinou depois disso, importe o CSV novo.${paused ? ' Se parou mesmo, volte com menos carga e menos séries na primeira semana.' : ''}`, '#/importar');
   }
   if (enough) {
     const perWeek = inRange(sessions, range.from, range.to).length / range.count;
     const text = `Média de ${num1(perWeek)} por semana nas últimas ${range.count} semanas completas. A meta é ${prefs.days}.`;
-    if (perWeek >= prefs.days) add('good', 'Meta de treinos cumprida', text);
+    if (perWeek >= prefs.days && away < 7) add('good', 'Meta de treinos cumprida', text);
     else if (perWeek <= prefs.days - 0.5) add('warn', 'Treinos abaixo da meta semanal', text, '#/config');
   }
 
@@ -107,18 +133,21 @@ export function analyze(data, prefs, now = new Date()) {
   for (const [name, entries] of history) {
     const e = entries.at(-1);
     if ((now - e.date) / DAY > ACTIVE_DAYS) continue;
-    const advice = loadAdvice(e, goal.reps);
+    const advice = loadAdvice(name, e, goal.reps);
     const top = e.sets.filter(s => s.kg === e.kg).map(s => s.reps).join(', ');
     if (advice === 'up') {
       add('up', `Suba a carga: ${name}`, `Em ${dateShort(e.date)} você fez ${top} repetições com ${kg(e.kg)}, no topo da faixa de ${minReps} a ${maxReps} ou acima dela. Use o próximo peso disponível.`, link(name));
       continue;
     }
-    const s = stall(entries);
+    if (advice === 'easy') {
+      add('up', `Suba a carga: ${name}`, `Em ${dateShort(e.date)} você fez ${top} repetições com ${kg(e.kg)} e RPE de até ${EASY_RPE}, ou seja, sobrou folga. Use o próximo peso disponível.`, link(name));
+      continue;
+    }
+    const s = stall(name, entries);
     if (s) {
       stalled.push(name);
-      const mark = s.weighted ? ['1RM estimado', kg1(s.now), kg1(s.best)] : ['Repetições', num1(s.now), num1(s.best)];
       add('warn', `${s.drop > 0.05 ? 'Queda' : 'Estagnado'}: ${name}`,
-        `${mark[0]}: ${mark[1]} no melhor dos últimos ${RULES.stallWindow} treinos, contra ${mark[2]} antes. ${s.drop > 0.05
+        `${s.label}: ${s.now} no melhor dos últimos ${RULES.stallWindow} treinos, contra ${s.best} antes. ${s.drop > 0.05
           ? 'Verifique descanso e sono, ou faça uma semana mais leve.' : 'Tente uma repetição a mais por série, mais descanso entre séries ou uma variação.'}`, link(name));
     } else if (advice === 'down') {
       add('info', `Carga alta para o objetivo: ${name}`, `Em ${dateShort(e.date)} você fez ${top} repetições com ${kg(e.kg)}. Para ${goal.label.toLowerCase()}, a faixa é de ${minReps} a ${maxReps}.`, link(name));
@@ -135,7 +164,7 @@ export function analyze(data, prefs, now = new Date()) {
         ? 'Como são muitos, comece com uma série a mais nos exercícios que já faz.' : 'Veja as sugestões abaixo ou acrescente uma série aos exercícios que já faz.'}`);
   }
   for (const g of groups) {
-    if (g.total > g.target[1] * 1.2) add('info', `${g.group}: muitas séries`, `${setsText(g)}. Acima de ${g.target[1]}, a recuperação pode ficar difícil.`);
+    if (g.direct > g.target[1] * 1.2) add('info', `${g.group}: muitas séries`, `${setsText(g)}. Acima de ${g.target[1]}, a recuperação pode ficar difícil.`);
   }
   const direct = name => groups.find(g => g.group === name)?.direct ?? 0;
   for (const [a, b] of [['Peito', 'Costas'], ['Quadríceps', 'Posterior de coxa']]) {
@@ -157,9 +186,9 @@ export function analyze(data, prefs, now = new Date()) {
   insights.sort((a, b) => order[a.kind] - order[b.kind]);
 
   return {
-    goal, prefs, history, records: allRecords, groups, insights, weeks: range.count, enough,
-    suggestions: suggest({ groups, history, exercises, stalled, prefs, now }),
-    canJudgeStall: [...history.values()].some(l => l.length >= RULES.stallSessions && (l.at(-1).date - l[0].date) / DAY >= RULES.stallDays - 1),
+    goal, prefs, history, records: allRecords, groups, insights, weeks: range.count, enough, paused,
+    suggestions: paused ? [] : suggest({ groups, history, exercises, stalled, prefs, now }),
+    canJudgeStall: [...history].some(([name, list]) => comparable(name, list)),
   };
 }
 

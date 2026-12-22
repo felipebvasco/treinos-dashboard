@@ -65,13 +65,67 @@ describe('médias semanais', () => {
 describe('estagnação', () => {
   const history = kgs => exerciseHistory(kgs.map((k, i) => workout((kgs.length - 1 - i) * 7 + 1, { A: [[k, 8]] }))).get('A');
   it('só acusa com 5 treinos em 4 semanas e sem marca nova', () => {
-    expect(stall(history([50, 52, 52, 52, 52]))).toMatchObject({ drop: 0 });
-    expect(stall(history([50, 52, 50, 50, 54]))).toBeNull();
-    expect(stall(history([52, 52, 52, 52]))).toBeNull();
+    expect(stall('A', history([50, 52, 52, 52, 52]))).toMatchObject({ drop: 0 });
+    expect(stall('A', history([50, 52, 50, 50, 54]))).toBeNull();
+    expect(stall('A', history([52, 52, 52, 52]))).toBeNull();
     // Mais carga com menos repetições: o 1RM estimado cai, mas não é estagnação
     const heavier = exerciseHistory([[50, 10], [50, 10], [50, 10], [50, 10], [55, 6]].map((s, i) => workout((4 - i) * 7 + 1, { A: [s] }))).get('A');
-    expect(stall(heavier)).toBeNull();
-    expect(stall(history([50, 60, 50, 50, 50])).drop).toBeGreaterThan(0.05);
+    expect(stall('A', heavier)).toBeNull();
+    expect(stall('A', history([50, 60, 50, 50, 50])).drop).toBeGreaterThan(0.05);
+  });
+});
+
+describe('casos apontados na revisão neutra', () => {
+  const weekly = (name, list) => list.map((sets, i) => workout((list.length - 1 - i) * 7 + 1, { [name]: [sets, sets] }));
+  const run = (name, list, prefs = {}) => analyze({ exercises: {}, sessions: weekly(name, list) }, preferences(prefs), now);
+  const judged = r => titles(r).filter(t => /^(Estagnado|Queda)/.test(t));
+
+  it('progresso acima de 12 repetições não é estagnação, e vira recorde', () => {
+    expect(judged(run('A', [[50, 10], [50, 10], [50, 10], [50, 10], [50, 10], [60, 14], [60, 15], [60, 16]], { goal: 'condicionamento' }))).toEqual([]);
+    expect(judged(run('A', [[50, 11], [50, 11], [50, 12], [50, 13], [50, 14], [50, 15]], { goal: 'condicionamento' }))).toEqual([]);
+    expect(run('A', [[20, 15], [20, 16]]).records).toMatchObject([{ kind: 'reps', value: 16, before: 15, kg: 20 }]);
+  });
+
+  it('parado acima de 12 repetições é avaliado', () => {
+    const r = run('A', Array(8).fill([20, 15]), { goal: 'condicionamento' });
+    expect(r.canJudgeStall).toBe(true);
+    expect(r.insights.find(i => i.title === 'Estagnado: A').text).toContain('20 kg × 15 no melhor');
+  });
+
+  it('não compara com carga e sem carga, nem faixas de repetições diferentes', () => {
+    expect(judged(run('Barra Fixa', [[20, 5], [20, 5], [null, 12], [null, 12], [null, 12]]))).toEqual([]);
+    expect(judged(run('A', [[60, 10], [60, 10], [60, 10], [40, 16], [40, 16], [40, 16]]))).toEqual([]);
+  });
+
+  it('assistido não gera recorde nem conselho de carga', () => {
+    const r = run('Barra Fixa (Assistida)', [[30, 12], [35, 12], [40, 12], [40, 12], [40, 12]]);
+    expect([r.records, r.insights.filter(i => /Barra Fixa/.test(i.title))]).toEqual([[], []]);
+  });
+
+  it('RPE baixo dentro da faixa indica folga', () => {
+    const s = workout(1, { A: [[50, 8], [50, 8]] });
+    const get = rpe => { s.exercises[0].sets.forEach(x => { x.rpe = rpe; }); return titles(analyze({ exercises: {}, sessions: [s] }, preferences(), now)); };
+    expect([get(7), get(9), get(null)]).toEqual([['Suba a carga: A'], [], []]);
+  });
+
+  it('depois de uma pausa só orienta a volta', () => {
+    const list = [60, 58, 53, 51, 46, 44, 30].map(d => workout(d, { 'Supino Reto (Barra)': [[50, 9]] }));
+    const r = analyze({ exercises: {}, sessions: list }, preferences({ days: 1 }), now);
+    expect([titles(r), r.suggestions, r.groups]).toEqual([['30 dias sem treinar'], [], []]);
+    expect(r.insights[0].text).toContain('menos carga');
+  });
+
+  it('nomes parecidos com flexão de braço e remada', () => {
+    expect(['Flexão', 'Flexão de Braço', 'Flexão Nórdica', 'Flexão Plantar', 'Flexão de Punho', 'Upright Row', 'Bent Over Row'].map(n => patternOf(n)?.id))
+      .toEqual(['supino-reto', 'supino-reto', 'flexora', 'panturrilha-em-pe', undefined, undefined, 'remada']);
+  });
+
+  it('cada limitação tira os movimentos que mais exigem a articulação', () => {
+    const allowed = limit => new Set(CATALOG.filter(c => !c.stress.includes(limit)).map(c => c.pattern));
+    for (const p of ['supino-reto', 'supino-inclinado', 'crucifixo', 'desenvolvimento', 'elevacao-lateral', 'mergulho']) expect(allowed('Ombro')).not.toContain(p);
+    for (const p of ['agachamento', 'leg-press', 'unilateral-pernas', 'extensora']) expect(allowed('Joelho')).not.toContain(p);
+    for (const p of ['terra-romeno', 'leg-press']) expect(allowed('Lombar')).not.toContain(p);
+    for (const p of ['mergulho', 'triceps-frances']) expect(allowed('Cotovelo ou punho')).not.toContain(p);
   });
 });
 

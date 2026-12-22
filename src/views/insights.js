@@ -3,6 +3,7 @@ import { num1, plural } from '../format.js';
 import { analyze, condense, RULES } from '../insights.js';
 import { preferences } from '../goals.js';
 import { insightItem, table } from '../ui.js';
+import { ungrouped } from './groups.js';
 
 const STATUS = { low: 'abaixo', ok: 'na meta', high: 'acima' };
 
@@ -32,15 +33,17 @@ export function insightsView(ctx) {
   const insights = condense(r.insights);
   const good = insights.filter(i => i.kind === 'good');
   const adjust = insights.filter(i => i.kind !== 'good');
+  const pending = ungrouped(ctx.data).length;
   const waiting = [
-    !r.enough && `metas semanais e sugestões, a partir de ${RULES.minWeeks} semanas completas`,
-    !r.canJudgeStall && `estagnação, a partir de ${RULES.stallSessions} treinos do mesmo exercício em ${RULES.stallDays / 7} semanas`,
+    !r.enough && !r.paused && `metas semanais e sugestões, a partir de ${RULES.minWeeks} semanas completas`,
+    !r.canJudgeStall && !r.paused && `estagnação, a partir de ${RULES.stallSessions} treinos do mesmo exercício ao longo de ${RULES.stallDays / 7} semanas`,
   ].filter(Boolean);
 
   return { el: h('div', { class: 'stack' },
     h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Insights'),
       h('p', { class: 'sub' }, `Objetivo: ${r.goal.label}, ${plural(r.prefs.days, 'treino', 'treinos')} por semana. `, h('a', { href: '#/config' }, 'Mudar')))),
     waiting.length ? h('p', { class: 'notice' }, `Ainda falta histórico para avaliar: ${waiting.join('; ')}.`) : '',
+    pending ? h('a', { class: 'notice notice-link', href: '#/config' }, `${plural(pending, 'exercício sem grupo muscular não conta', 'exercícios sem grupo muscular não contam')} nas séries diretas. Classificar`) : '',
     h('section', { class: 'card' }, h('h2', {}, 'Para ajustar'),
       adjust.length ? h('ul', { class: 'insights' }, adjust.map(insightItem)) : h('p', { class: 'sub' }, 'Nada a ajustar por enquanto.')),
     good.length ? h('section', { class: 'card' }, h('h2', {}, 'Indo bem'), h('ul', { class: 'insights' }, good.map(insightItem))) : '',
