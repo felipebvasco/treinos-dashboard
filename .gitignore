@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.env.local
+
+# Dados pessoais nunca entram neste repositório público
+*.csv
+*.xlsx
