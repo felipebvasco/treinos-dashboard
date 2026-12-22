@@ -4,7 +4,8 @@ import { h, icon } from '../dom.js';
 import { dateFull, dateShort, dateYear, kg, kg1, num, num1, plural, setText, volume } from '../format.js';
 import { analyze } from '../insights.js';
 import { preferences } from '../goals.js';
-import { bests, bestSet, isAssisted, MAX_REPS_1RM, mostSessionReps, oneRepMax, repRecords, score } from '../progress.js';
+import { bests, bestSet, isAssisted, MAX_REPS_1RM, mostSessionReps, oneRepMax, repRecords, trend } from '../progress.js';
+import { groupOrder, NO_GROUP } from '../stats.js';
 import { exerciseLink, insightItem, recordList, segmented, table } from '../ui.js';
 
 const METRICS = {
@@ -15,13 +16,8 @@ const METRICS = {
 };
 let metric = 'oneRm';
 let sort = 'recent';
+let group = '';
 let query = '';
-
-const change = (first, last) => {
-  const a = score(first);
-  const b = score(last);
-  return a && b && first !== last && (first.oneRm != null) === (last.oneRm != null) ? (b / a - 1) * 100 : null;
-};
 
 const signed = n => `${n > 0 ? '+' : ''}${num1(n)}%`;
 const last = list => list.at(-1);
@@ -35,37 +31,76 @@ export function exercisesView(ctx, params) {
   return name && result.history.has(name) ? detail(ctx, result, name) : list(ctx, result);
 }
 
+/** Tendência em miniatura. Enfeite: os valores estão no texto do cartão e na página do exercício. */
+function sparkline(values) {
+  if (values.length < 2) return '';
+  const [w, hgt, pad] = [100, 28, 4];
+  const min = Math.min(...values);
+  const range = Math.max(...values) - min;
+  const xy = values.map((v, i) => [(i / (values.length - 1)) * (w - 2 * pad) + pad, range ? hgt - pad - ((v - min) / range) * (hgt - 2 * pad) : hgt / 2]);
+  const make = (tag, attrs) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+  const svg = make('svg', { viewBox: `0 0 ${w} ${hgt}`, class: 'spark', 'aria-hidden': 'true', preserveAspectRatio: 'none' });
+  svg.append(make('polyline', { points: xy.map(p => p.map(n => n.toFixed(1)).join(',')).join(' '), 'vector-effect': 'non-scaling-stroke' }));
+  return svg;
+}
+
+function exerciseCard({ name, entries, pct, values }) {
+  const now = last(entries);
+  return h('li', {}, h('a', { class: 'card tile', href: exerciseLink(name) },
+    h('strong', { class: 'tile-name' }, name),
+    sparkline(values.slice(-12)),
+    h('span', { class: 'tile-now' }, h('strong', {}, now.kg ? kg(now.kg) : now.reps ? `${num(now.reps)} rep.` : '–', now.kg && isAssisted(name) ? h('span', { class: 'sub' }, ' de ajuda') : ''),
+      pct == null ? '' : h('span', { class: pct > 0 ? 'up' : 'sub' }, signed(pct))),
+    h('span', { class: 'sub tile-meta' }, h('span', {}, plural(entries.length, 'treino', 'treinos')), h('span', {}, dateShort(now.date)))));
+}
+
 function list(ctx, { history }) {
   const { exercises } = ctx.data;
-  const all = [...history].map(([name, entries]) => ({ name, entries, group: exercises[name]?.group || 'Sem grupo', pct: change(entries[0], last(entries)) }));
+  const all = [...history].map(([name, entries]) => ({ name, entries, group: exercises[name]?.group || NO_GROUP, ...trend(entries) }));
   const SORTS = {
     recent: ['Recentes', (a, b) => last(b.entries).date - last(a.entries).date],
     progress: ['Evolução', (a, b) => (b.pct ?? -Infinity) - (a.pct ?? -Infinity)],
     name: ['A–Z', () => 0],
   };
-  const box = h('ul', { class: 'card exercise-list' });
+  const groups = groupOrder(all.map(e => e.group), ctx.data.groups);
+  if (!groups.includes(group)) group = '';
+  const box = h('div', { class: 'stack' });
   const count = h('p', { class: 'sub', 'aria-live': 'polite' });
-  const controls = h('div', {});
+  const controls = h('div', { class: 'stack' });
 
   function draw() {
     const q = fold(query.trim());
-    const found = all.filter(e => fold(e.name).includes(q) || fold(e.group).includes(q))
+    const found = all.filter(e => (!group || e.group === group) && (fold(e.name).includes(q) || fold(e.group).includes(q)))
       .sort((a, b) => SORTS[sort][1](a, b) || a.name.localeCompare(b.name));
-    controls.replaceChildren(segmented('Ordenar', Object.entries(SORTS).map(([k, v]) => [k, v[0]]), sort, k => { sort = k; draw(); }));
+    // A rolagem dos filtros se perderia ao redesenhar
+    const scrolled = controls.querySelector('.chips')?.scrollLeft ?? 0;
+    controls.replaceChildren(
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Grupo muscular' }, ['', ...groups].map(g =>
+        h('button', { type: 'button', 'aria-pressed': String(g === group), onclick: () => { group = g; draw(); controls.querySelector('.chips [aria-pressed="true"]').focus({ preventScroll: true }); } }, g || 'Todos'))),
+      segmented('Ordenar', Object.entries(SORTS).map(([k, v]) => [k, v[0]]), sort, k => { sort = k; draw(); }));
+    controls.querySelector('.chips').scrollLeft = scrolled;
     count.textContent = plural(found.length, 'exercício', 'exercícios');
-    box.hidden = !found.length;
-    box.replaceChildren(...found.map(e => {
-      const now = last(e.entries);
-      return h('li', {}, h('a', { href: exerciseLink(e.name) },
-        h('span', {}, h('strong', {}, e.name), h('span', { class: 'sub' }, `${e.group} · ${plural(e.entries.length, 'treino', 'treinos')} · ${dateShort(now.date)}`)),
-        h('span', { class: 'exercise-now' }, h('strong', {}, now.kg ? kg(now.kg) : now.reps ? `${num(now.reps)} rep.` : '–'),
-          h('span', { class: e.pct > 0 ? 'up' : 'sub' }, e.pct == null ? '' : signed(e.pct)))));
-    }));
+    if (!found.length && group) {
+      return box.replaceChildren(h('div', {}, h('button', { class: 'btn', type: 'button', onclick: () => { group = ''; draw(); search.focus(); } }, 'Buscar em todos os grupos')));
+    }
+    box.replaceChildren(...groups.map(g => [g, found.filter(e => e.group === g)]).filter(([, items]) => items.length).map(([g, items]) =>
+      h('section', { 'aria-label': g }, h('h2', { class: 'group-title' }, g, h('span', { class: 'sub' }, num(items.length))),
+        h('ul', { class: 'tiles' }, items.map(exerciseCard)))));
   }
   const search = h('input', { type: 'search', value: query, placeholder: 'Buscar exercício ou grupo', 'aria-label': 'Buscar exercício ou grupo', oninput: e => { query = e.target.value; draw(); } });
   draw();
-  return { el: h('div', { class: 'stack' },
-    h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Exercícios'), h('p', { class: 'sub' }, 'A porcentagem compara o 1RM estimado do primeiro e do último treino. ', h('a', { href: '#/calculadoras' }, 'Calculadoras'))),
+  // Ao voltar de um exercício, o filtro escolhido precisa estar à vista
+  const mounted = () => {
+    const chips = controls.querySelector('.chips');
+    const on = chips.querySelector('[aria-pressed="true"]');
+    chips.scrollLeft = on.offsetLeft - chips.offsetLeft - (chips.clientWidth - on.offsetWidth) / 2;
+  };
+  return { mounted, el: h('div', { class: 'stack' },
+    h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Exercícios'), h('p', { class: 'sub' }, 'A porcentagem compara o 1RM estimado (ou as repetições, sem carga) do primeiro e do último treino. A linha mostra os últimos 12. ', h('a', { href: '#/calculadoras' }, 'Calculadoras'))),
       h('label', { class: 'search' }, icon('search'), search)),
     controls, count, box) };
 }
@@ -76,7 +111,7 @@ function detail(ctx, { history, records, insights }, name) {
   const available = Object.keys(METRICS).filter(k => entries.some(e => e[k]));
   const mine = records.filter(r => r.name === name);
   const notes = insights.filter(i => i.href === exerciseLink(name));
-  const pct = change(entries[0], last(entries));
+  const { pct, since } = trend(entries);
   const assisted = isAssisted(name);
   const byReps = assisted ? [] : repRecords(entries);
   const strong = !assisted && bestSet(entries);
@@ -111,8 +146,8 @@ function detail(ctx, { history, records, insights }, name) {
     destroy: () => chart?.destroy(),
     el: h('div', { class: 'stack' },
       h('header', { class: 'page-head' }, h('div', {}, h('a', { class: 'sub', href: '#/exercicios' }, '← Exercícios'), h('h1', {}, name),
-        h('p', { class: 'sub' }, `${ctx.data.exercises[name]?.group || 'Sem grupo'} · ${plural(entries.length, 'treino', 'treinos')}`,
-          pct == null ? '' : ` · ${signed(pct)} desde ${dateShort(entries[0].date)}`))),
+        h('p', { class: 'sub' }, `${ctx.data.exercises[name]?.group || NO_GROUP} · ${plural(entries.length, 'treino', 'treinos')}`,
+          pct == null ? '' : ` · ${signed(pct)} desde ${dateShort(since)}`))),
       notes.length ? h('ul', { class: 'card insights' }, notes.map(insightItem)) : '',
       assisted ? h('p', { class: 'notice' }, 'Em exercícios assistidos, a carga é a ajuda da máquina: quanto menor, melhor. Por isso não há recordes nem conselhos de carga.') : '',
       h('div', { class: 'kpis' },

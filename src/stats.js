@@ -107,6 +107,12 @@ export function streak(sessions, now) {
 
 export const NO_GROUP = 'Sem grupo';
 
+/** Grupos presentes, na ordem da lista oficial; os desconhecidos vêm depois e "Sem grupo" fica por último. */
+export function groupOrder(present, official = []) {
+  const rank = g => (g === NO_GROUP ? Infinity : official.includes(g) ? official.indexOf(g) : official.length);
+  return [...new Set(present)].sort((a, b) => (rank(a) === rank(b) ? a.localeCompare(b) : rank(a) - rank(b)));
+}
+
 /** Séries ou volume por grupo muscular, com a parte de cada um no total, da maior para a menor. */
 export function muscleShare(sessions, exercises, metric = 'sets') {
   const sum = new Map();

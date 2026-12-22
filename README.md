@@ -21,7 +21,7 @@ It costs nothing to run: a static site on Vercel, Google Apps Script as the API 
 - **Charts**: weekly volume, sets, workouts or duration; sets per muscle group; a training calendar.
 - **History**: every workout, searchable by workout or exercise name, with load, reps, RPE and set type.
 - **Import with preview**: see what is new, updated or already stored before anything is written.
-- **Exercises**: progress of every exercise (estimated 1RM, load, volume, reps), best marks and records.
+- **Exercises** as cards grouped by muscle, with current load and trend. Inside each one, the progress of every exercise (estimated 1RM, load, volume, reps), best marks and records.
 - **Records per rep count**: your heaviest load at each number of reps, plus your best set by volume.
 - **Monthly report**: workouts, volume, sets, reps, time, records and muscle distribution, compared with the previous
   month.
@@ -182,7 +182,11 @@ docs/                 one file per delivery, plus the setup guide
 3. ✅ Automation: configurable weekly reminder by email and Telegram, weekly backup to a private GitHub repository
 4. Hevy statistics:
    - ✅ 4a: records per rep count, 1RM, plate and warm-up calculators, muscle distribution, monthly report
-   - 4b: cardio, body weight and measurements
-5. Optional: AI analysis
+5. From tracking to logging, to eventually replace Hevy:
+   - ✅ 5a: exercises as cards grouped by muscle
+   - 5b: exercise database, custom exercises and workout templates
+   - 5c: start a workout, with timer, notes, RPE, cardio and offline use
+   - 5d: profile, body weight, measurements, calories and sending to Apple Health
+6. Optional: AI analysis
 
 Each delivery is a pull request with a file in [`docs/`](docs/).

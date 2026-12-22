@@ -49,6 +49,17 @@ export function score(entry) {
   return entry.oneRm ?? (entry.kg ? null : entry.reps);
 }
 
+/**
+ * Evolução na medida que combina com o último treino: 1RM estimado se teve carga, repetições se não teve.
+ * Treinos sem essa medida, como um leve de 15 repetições, são pulados em vez de apagar a evolução.
+ */
+export function trend(entries) {
+  const key = entries.at(-1).kg ? 'oneRm' : 'reps';
+  const list = entries.filter(e => (key === 'oneRm' ? e.oneRm : !e.kg && e.reps));
+  const values = list.map(e => e[key]);
+  return { values, pct: list.length > 1 ? (values.at(-1) / values[0] - 1) * 100 : null, since: list[0]?.date ?? null };
+}
+
 /** Melhores marcas de um exercício, com o treino em que aconteceram pela primeira vez. */
 export function bests(entries) {
   const best = key => entries.reduce((top, e) => (e[key] && (!top || e[key] > top[key]) ? e : top), null);
