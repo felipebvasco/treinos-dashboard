@@ -636,7 +636,8 @@ function saveSettings_(input) {
       else sheet.getRange(row + 2, 2).setValue(change[1]);
     });
     SpreadsheetApp.flush();
-    return { settings: readSettings_() };
+    if (changes.some(c => /^(reminder|email|telegram)/.test(c[0]))) setProp_('REMINDER_ERROR', '');
+    return { settings: readSettings_(), automation: automationStatus_() };
   } finally {
     lock.releaseLock();
   }
@@ -705,9 +706,11 @@ function dueReminder_(cfg, now, lastImport) {
   let slot = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), cfg.hour) - ((d.getUTCDay() - cfg.day + 7) % 7) * DAY_MS;
   if (slot > now) slot -= 7 * DAY_MS;
   if (lastImport !== null && lastImport >= slot - 5 * DAY_MS) return null;
+  // Só a data identifica o lembrete: mudar o horário depois do envio não manda outro no mesmo dia
+  const id = localText_(slot).slice(0, 10);
   const age = now - slot;
-  if (age < SEND_WINDOW) return { id: localText_(slot) + ' #1', second: false };
-  if (cfg.repeat && age >= DAY_MS && age < DAY_MS + SEND_WINDOW) return { id: localText_(slot) + ' #2', second: true };
+  if (age < SEND_WINDOW) return { id: id + ' #1', second: false };
+  if (cfg.repeat && age >= DAY_MS && age < DAY_MS + SEND_WINDOW) return { id: id + ' #2', second: true };
   return null;
 }
 
@@ -758,7 +761,11 @@ function notify_(cfg, subject, text, id) {
 function testReminder_() {
   const cfg = reminderConfig_();
   if (!channels_(cfg).length) throw new Error('Salve um e-mail ou ligue o Telegram antes de testar.');
-  return { results: notify_(cfg, 'Teste do lembrete de treinos', 'Teste: o lembrete está funcionando!\n\n' + reminderText_(cfg, localNow_(), lastImport_(), false)) };
+  if (Date.now() - Number(prop_('TEST_AT')) < 60000) throw new Error('Espere um minuto antes de enviar outro teste.');
+  setProp_('TEST_AT', String(Date.now()));
+  const results = notify_(cfg, 'Teste do lembrete de treinos', 'Teste: o lembrete está funcionando!\n\n' + reminderText_(cfg, localNow_(), lastImport_(), false));
+  if (results.every(r => r.ok)) setProp_('REMINDER_ERROR', '');
+  return { results: results, automation: automationStatus_() };
 }
 
 // ───────────────────────────── Telegram ─────────────────────────────
@@ -796,17 +803,21 @@ function telegramLink_() {
 }
 
 /** Passo 2: procura a mensagem com o código e guarda a conversa. */
-function telegramConfirm_() {
+function telegramCode_() {
   const parts = prop_('TELEGRAM_CODE').split(' ');
-  if (!parts[0] || Date.now() - Number(parts[1]) > HOUR_MS) throw new Error('O link venceu. Clique em Conectar Telegram de novo.');
+  return parts[0] && Date.now() - Number(parts[1]) < HOUR_MS ? parts[0] : '';
+}
+
+function telegramConfirm_() {
+  const code = telegramCode_();
+  if (!code) throw new Error('O link venceu. Clique em Conectar Telegram de novo.');
   const found = telegram_('getUpdates', { offset: -100, allowed_updates: ['message'] })
     .map(u => u.message)
-    .filter(m => m && m.chat.type === 'private' && m.text === '/start ' + parts[0])[0];
+    .filter(m => m && m.chat.type === 'private' && m.text === '/start ' + code)[0];
   if (!found) throw new Error('Ainda não recebi a mensagem. No Telegram, toque em Iniciar na conversa com o bot e confirme de novo.');
   setProp_('TELEGRAM_CHAT_ID', String(found.chat.id));
   setProp_('TELEGRAM_CODE', '');
-  const settings = saveSettings_({ telegram: 'on' }).settings;
-  return { settings: settings, automation: automationStatus_() };
+  return saveSettings_({ telegram: 'on' });
 }
 
 // ───────────────────────────── Backup no GitHub ─────────────────────────────
@@ -855,33 +866,41 @@ function github_(method, path, payload) {
   if (payload) { options.contentType = 'application/json'; options.payload = JSON.stringify(payload); }
   const r = fetchJson_('https://api.github.com/repos/' + repo + path, options, token);
   if (r.status === 401) throw new Error('O GitHub recusou o GITHUB_TOKEN. Ele pode ter vencido: gere outro e troque nas Propriedades do script.');
+  if ((r.status === 403 || r.status === 429) && /rate limit/i.test((r.data && r.data.message) || '')) throw new Error('O GitHub pediu para esperar. O backup será tentado de novo mais tarde.');
   if (r.status === 403) throw new Error('O GITHUB_TOKEN não tem permissão. Ele precisa de Contents: Read and write nesse repositório.');
   return r;
 }
 
-function backup_() {
+/** Lê tudo com a planilha travada, para não pegar uma importação pela metade. */
+function snapshot_() {
   const lock = LockService.getScriptLock();
-  let files;
   lock.waitLock(30000);
   try {
     const sessions = readSessions_();
     if (!sessions.length) throw new Error('Ainda não há treinos para guardar.');
-    files = backupFiles_(sessions);
+    return backupFiles_(sessions);
   } finally {
     lock.releaseLock();
   }
+}
+
+function backup_() {
   const now = localText_(localNow_());
   setProp_('BACKUP_TRY', now);
   try {
+    const files = snapshot_();
     const repo = github_('get', '');
     if (repo.status !== 200) throw new Error('O repositório de GITHUB_REPO não foi encontrado, ou o token não tem acesso a ele.');
     if (repo.data.private !== true) throw new Error('O repositório de backup é público. Torne-o privado: os treinos não serão enviados enquanto isso.');
+    // A lista da pasta traz o SHA de cada arquivo sem baixar o conteúdo. 404 = repositório ainda vazio
+    const list = github_('get', '/contents/');
+    if (list.status !== 200 && list.status !== 404) throw new Error('O GitHub respondeu com erro ' + list.status + ' ao listar os arquivos.');
+    const shas = {};
+    if (list.status === 200) list.data.forEach(f => { shas[f.name] = f.sha; });
     let changed = 0;
     Object.keys(files).forEach(name => {
       const bytes = Utilities.newBlob(files[name]).getBytes();
-      const old = github_('get', '/contents/' + name);
-      if (old.status !== 200 && old.status !== 404) throw new Error('O GitHub respondeu com erro ' + old.status + ' ao ler ' + name + '.');
-      const sha = old.status === 200 ? old.data.sha : null;
+      const sha = shas[name];
       if (sha === gitSha_(bytes)) return;
       const body = { message: 'Backup de ' + now + ': ' + name, content: Utilities.base64Encode(bytes) };
       if (sha) body.sha = sha;
@@ -948,6 +967,7 @@ function automationStatus_() {
     trigger: run === null ? 'missing' : localNow_() - run > 6 * HOUR_MS ? 'stopped' : 'ok',
     telegramToken: !!prop_('TELEGRAM_TOKEN'),
     telegramLinked: !!prop_('TELEGRAM_CHAT_ID'),
+    telegramPending: !!telegramCode_(),
     reminderError: prop_('REMINDER_ERROR'),
     backupReady: !!prop_('GITHUB_TOKEN') && !!prop_('GITHUB_REPO'),
     backupLast: prop_('BACKUP_OK') || null,

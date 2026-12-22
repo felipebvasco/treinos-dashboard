@@ -29,7 +29,7 @@ Não custa nada: site estático na Vercel, Google Apps Script como API e Google 
   com os números que o explicam.
 - **Sugestões de exercícios** para o que falta no treino, filtradas pelos seus equipamentos e limitações.
 - **Lembrete semanal** por e-mail, Telegram ou ambos, no dia e horário que você escolher, com um segundo aviso no dia
-  seguinte. Não é enviado se você já importou na semana.
+  seguinte. Não é enviado se você importou nos 5 dias anteriores.
 - **Backup semanal** num repositório privado do GitHub, num CSV que o próprio site importa de volta.
 - **Grupos musculares**: exercícios comuns já vêm classificados; os novos você classifica uma vez.
 - **Privado**: a leitura também exige a senha, não só a gravação.
@@ -41,6 +41,9 @@ Não custa nada: site estático na Vercel, Google Apps Script como API e Google 
 ```
 Celular / PC ──▶ Site estático (Vercel) ──senha──▶ Google Apps Script ◀──▶ Google Sheets
                  Vite + JS puro + Chart.js             (Code.gs)       ──▶ Google Drive (CSVs originais)
+                                                           │ de hora em hora confere o horário
+                                                           ├──▶ E-mail e Telegram (lembrete)
+                                                           └──▶ GitHub privado (backup semanal)
 ```
 
 ### Regras do merge
@@ -105,11 +108,13 @@ Você precisa de contas no Google, no GitHub e na Vercel, todas gratuitas. O pas
 1. Crie uma planilha em branco, abra **Extensões → Apps Script** e cole [`apps-script/Code.gs`](apps-script/Code.gs).
 2. Em **Configurações do projeto → Propriedades do script**, adicione `APP_PASSWORD` com pelo menos 10 caracteres.
 3. Recarregue a planilha e rode **🏋️ Treinos → Preparar e testar**. Aceite as permissões do Google. Isso cria as
-   abas e a pasta de backup.
+   abas e a pasta dos CSVs e liga a verificação automática do lembrete e do backup.
 4. **Implantar → Nova implantação → App da Web**, executar como **Eu**, acesso para **Qualquer pessoa**. Copie a URL
    que termina em `/exec`. Qualquer um alcança a URL, mas toda requisição exige a senha.
 5. Importe este repositório na Vercel, crie a variável `VITE_API_URL` com essa URL e publique.
 6. Abra o site, entre com a senha e importe o CSV.
+7. Em **Configurações**, salve o e-mail do lembrete. Opcionais, nas Propriedades do script: `TELEGRAM_TOKEN` para o
+   Telegram, `GITHUB_TOKEN` e `GITHUB_REPO` para o backup (partes 9 e 10 do guia).
 
 Depois de mudar o `Code.gs`, use **Implantar → Gerenciar implantações → Editar → Nova versão** para manter a mesma URL.
 
@@ -132,7 +137,7 @@ VITE_API_URL=http://localhost:8787 npm run dev        # em outro terminal
 ```
 
 ```
-apps-script/Code.gs   API: senha, leitura do CSV, merge, Sheets e Drive
+apps-script/Code.gs   API: senha, leitura do CSV, merge, Sheets, Drive, lembrete e backup
 src/api.js            requisições, senha salva e cache local
 src/stats.js          métricas (funções puras)
 src/progress.js       evolução e recordes por exercício
@@ -142,7 +147,7 @@ src/catalog.js        movimentos conhecidos e exercícios para sugerir
 src/chart.js          gráficos
 src/ui.js             peças de tela compartilhadas
 src/demo.js           treinos fictícios
-src/views/            visão geral, exercícios, insights, histórico, importar, configurações
+src/views/            visão geral, exercícios, insights, histórico, importar, configurações, lembrete e backup
 tests/                testes e os serviços do Google simulados
 docs/                 um arquivo por entrega, mais o guia de setup
 ```
@@ -152,6 +157,10 @@ docs/                 um arquivo por entrega, mais o guia de setup
 - A API nunca devolve treinos sem a senha, que é conferida dentro do Apps Script.
 - "Lembrar neste aparelho" guarda a senha e uma cópia dos treinos naquele navegador. Use só nos seus aparelhos;
   **Sair deste aparelho** apaga as duas. Sem isso, a senha dura até fechar a aba.
+- Os tokens do Telegram e do GitHub ficam só nas Propriedades do script; o site apenas sabe se eles existem.
+- O e-mail do lembrete fica na sua planilha. As mensagens não levam treinos, só a data da última importação e o link.
+- O bot só escreve para quem abrir o link de conexão gerado no site.
+- O backup leva o histórico completo e só é enviado se o repositório for privado.
 - Textos do CSV nunca são tratados como HTML pelo site nem como fórmula pela planilha.
 - Não há limite de tentativas de senha além de um atraso de um segundo. Use uma senha longa, que não seja de outro lugar.
 

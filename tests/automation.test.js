@@ -22,7 +22,7 @@ function services({ isPrivate = true, githubStatus, telegramStatus, updates = ()
     if (githubStatus) return { status: githubStatus, data: {} };
     if (url === 'https://api.github.com/repos/pessoa/dados') return { data: { private: isPrivate } };
     const name = url.split('/contents/')[1];
-    if (options.method === 'get') return repo[name] ? { data: { sha: repo[name].sha } } : { status: 404, data: {} };
+    if (options.method === 'get') return Object.keys(repo).length ? { data: Object.entries(repo).map(([n, f]) => ({ name: n, sha: f.sha })) } : { status: 404, data: {} };
     if (repo[name] && body.sha !== repo[name].sha) return { status: 409, data: {} };
     const content = Buffer.from(body.content, 'base64');
     repo[name] = { text: content.toString(), sha: createHash('sha1').update(`blob ${content.length}\0`).update(content).digest('hex') };
@@ -47,10 +47,10 @@ describe('quando lembrar', () => {
 
   it('primeiro no domingo às 19h e segundo na segunda às 19h', () => {
     expect(due('2030-01-06 18:59')).toBeNull();
-    expect(due('2030-01-06 19:20')).toBe('2030-01-06 19:00 #1');
+    expect(due('2030-01-06 19:20')).toBe('2030-01-06 #1');
     expect(due('2030-01-07 01:00')).toBeNull();
     expect(due('2030-01-07 18:59')).toBeNull();
-    expect(due('2030-01-07 19:20')).toBe('2030-01-06 19:00 #2');
+    expect(due('2030-01-07 19:20')).toBe('2030-01-06 #2');
     expect(due('2030-01-08 19:20')).toBeNull();
   });
 
@@ -60,14 +60,14 @@ describe('quando lembrar', () => {
   });
 
   it('importar só na segunda à noite não cancela o lembrete do domingo seguinte', () => {
-    expect(due('2030-01-13 19:20', '2030-01-07 20:00')).toBe('2030-01-13 19:00 #1');
+    expect(due('2030-01-13 19:20', '2030-01-07 20:00')).toBe('2030-01-13 #1');
   });
 
   it('respeita dia, hora, segundo lembrete desligado e tudo desligado', () => {
-    expect(due('2030-01-09 07:10', null, { ...cfg, day: 3, hour: 7 })).toBe('2030-01-09 07:00 #1');
+    expect(due('2030-01-09 07:10', null, { ...cfg, day: 3, hour: 7 })).toBe('2030-01-09 #1');
     expect(due('2030-01-07 19:20', null, { ...cfg, repeat: false })).toBeNull();
     expect(due('2030-01-06 19:20', null, { ...cfg, on: false })).toBeNull();
-    expect(due('2030-01-07 00:30', null, { ...cfg, hour: 23 })).toBe('2030-01-06 23:00 #1');
+    expect(due('2030-01-07 00:30', null, { ...cfg, hour: 23 })).toBe('2030-01-06 #1');
   });
 });
 
@@ -98,6 +98,24 @@ describe('envio do lembrete', () => {
     expect(gas.call('testReminder').error).toContain('Salve um e-mail');
     gas.call('settings', { settings });
     expect(gas.call('testReminder').results).toEqual([{ name: 'E-mail', ok: true }]);
+  });
+
+  it('limita os testes e limpa o erro antigo quando dá certo', () => {
+    const { gas } = setup();
+    gas.call('settings', { settings });
+    gas.props.REMINDER_ERROR = 'velho';
+    expect(gas.call('testReminder').automation.reminderError).toBe('');
+    expect(gas.call('testReminder').error).toContain('Espere um minuto');
+    expect(gas.mails).toHaveLength(1);
+  });
+
+  it('mudar o horário depois do envio não duplica', () => {
+    const { gas } = setup();
+    gas.call('settings', { settings });
+    gas.runAutomation_(at(gas, '2030-01-06 19:07'));
+    gas.call('settings', { settings: { reminderHour: '20' } });
+    gas.runAutomation_(at(gas, '2030-01-06 20:23'));
+    expect(gas.mails).toHaveLength(1);
   });
 
   it('recusa e-mail e endereço inválidos', () => {
@@ -172,6 +190,13 @@ describe('backup no GitHub', () => {
     const { gas, net } = ready({ isPrivate: false });
     expect(gas.call('backup').error).toContain('público');
     expect(net.calls.filter(c => c.method === 'put')).toEqual([]);
+  });
+
+  it('falha ao ler a planilha aparece na tela', () => {
+    const { gas } = ready();
+    gas.sheets['Exercícios'].getRange(1, 1).setValue('Outro');
+    expect(gas.call('backup').error).toContain('cabeçalho');
+    expect(gas.props.BACKUP_ERROR).toContain('cabeçalho');
   });
 
   it('roda uma vez por semana', () => {

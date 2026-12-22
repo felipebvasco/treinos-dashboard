@@ -152,7 +152,8 @@ Um bot é uma conta automática sua, gratuita. Só quem abrir o link do passo 7 
 6. No Apps Script, em **Configurações do projeto → Propriedades do script**, adicione `TELEGRAM_TOKEN` com esse valor e
    salve.
 7. No site, recarregue a página, abra **Configurações → Lembrete semanal** e clique em **Conectar Telegram**. Abra o link,
-   toque em **Iniciar** no Telegram, volte ao site e clique em **Confirmar conexão**.
+   toque em **Iniciar** no Telegram, volte ao site e clique em **Confirmar conexão**. Isso também salva o dia,
+   o horário e o e-mail que estiverem na tela.
 8. Clique em **Enviar teste**.
 
 ## Parte 10: Backup no GitHub
@@ -195,8 +196,9 @@ existe não é duplicado.
 ## Backup e recuperação
 
 - **CSVs originais:** pasta **Treinos Dashboard - CSVs originais**, no seu Drive.
-- **Repositório de backup:** `treinos.csv` tem o histórico completo. Para restaurar, importe esse arquivo no site. As
-  versões antigas ficam em **History**, no GitHub.
+- **Repositório de backup:** `treinos.csv` tem o histórico completo. Para restaurar, importe esse arquivo no site. Os
+  grupos musculares e as preferências estão em `exercicios.csv` e `configuracoes.csv`: copie as linhas para as abas
+  **Exercícios** e **Configurações**, sem mudar o cabeçalho. As versões antigas ficam em **History**, no GitHub.
 - **Versões da planilha:** **Arquivo → Histórico de versões → Ver histórico de versões**.
 - **Refazer tudo do zero:** apague as linhas da aba **Séries**, menos o cabeçalho, e importe pelo site o CSV mais
   recente. Se ele não tiver o histórico completo, importe todos, do mais antigo para o mais novo.

@@ -22,7 +22,8 @@
   troca, o lembrete pode chegar até uma hora depois.
 - **O que conta como "já importou na semana":** uma importação feita até 5 dias antes do lembrete, ou depois dele. Sem esse
   limite, quem importasse na segunda, depois do segundo aviso, ficaria sem o lembrete do domingo seguinte.
-- **Um canal com erro não impede o outro**, e o que falhou é tentado de novo nas 4 horas seguintes, sem repetir o que chegou.
+- **Um canal com erro não impede o outro**, e o que falhou é tentado de novo nas 4 horas seguintes, sem repetir o que chegou. Se
+  o Google ficar mais que isso sem rodar o gatilho, aquele aviso se perde.
 - **As mensagens não levam dados de treino**, só a data da última importação.
 - **Tokens ficam só nas Propriedades do script.** O site sabe apenas se eles existem.
 - **O backup se recusa a gravar num repositório público**, e só grava os arquivos que mudaram.
@@ -50,4 +51,24 @@ npm run build
 
 ## Revisão neutra
 
-_Pendente._
+Um agente sem contexto prévio (modelo Sonnet) recebeu o pedido, o combinado e o código. Ele simulou 60 semanas hora a
+hora e restaurou o histórico a partir do backup, com resultado idêntico.
+
+**APROVADO COM RESSALVAS**, sem bloqueantes. As correções foram feitas em seguida, com testes, e não passaram por uma
+segunda rodada:
+
+| Gravidade | Ressalva | O que foi feito |
+|---|---|---|
+| Importante | A tela e os READMEs diziam "já importou na semana", mas a regra são 5 dias | Textos corrigidos |
+| Importante | Conectar o Telegram apagava o que estava digitado e não salvo | Confirmar a conexão também salva o formulário |
+| Menor | Mudar o horário depois do envio mandava outro lembrete no mesmo dia | Só a data identifica o lembrete |
+| Menor | Um erro antigo continuava na tela | Some ao salvar o lembrete ou quando o teste dá certo |
+| Menor | Falha ao ler a planilha no backup não aparecia na tela | Passa a aparecer |
+| Menor | Testes de envio sem limite | Um por minuto |
+| Menor | READMEs incompletos | Diagrama, configuração e privacidade atualizados |
+| Menor | Sem nenhum contato salvo, a tela não avisava | Aviso adicionado |
+| Menor | Quem só usa Telegram ficava sem o link do site | O link é salvo na conexão |
+| Menor | O guia não dizia como restaurar grupos e preferências | Explicado |
+| Menor | Gatilho parado por mais de 4 horas perde o aviso | Mantido e documentado acima |
+| Suspeita | Backup poderia falhar com `treinos.csv` acima de 1 MB | O script lista a pasta, sem baixar os arquivos |
+| Suspeita | O celular pode recarregar o site ao voltar do Telegram | O botão de confirmar reaparece |
