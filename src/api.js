@@ -72,16 +72,26 @@ export async function importCsv(csv, fileName, replace) {
 }
 
 export async function saveSettings(settings, data) {
-  let saved = settings;
+  let saved = { settings };
   if (!isDemo) {
     try {
-      saved = (await post('settings', { settings })).settings;
+      saved = await post('settings', { settings });
     } catch (err) {
       if (err.message !== 'Ação desconhecida.') throw err;
       throw new Error('O Apps Script está na versão antiga. Cole o Code.gs novo e publique uma nova versão (está no guia).');
     }
   }
-  const next = { ...data, settings: saved };
+  const next = { ...data, ...saved, settings: { ...data.settings, ...saved.settings } };
+  setCached(next);
+  return next;
+}
+
+export const testReminder = () => post('testReminder');
+export const telegramLink = () => post('telegramLink');
+export const backupNow = () => post('backup');
+
+export async function telegramConfirm(data) {
+  const next = { ...data, ...await post('telegramConfirm') };
   setCached(next);
   return next;
 }

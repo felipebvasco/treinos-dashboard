@@ -48,7 +48,8 @@ Não crie abas nem colunas: o script faz isso na Parte 3. Mantenha a planilha **
 4. Se nada acontecer depois de autorizar, clique de novo em **🏋️ Treinos → Preparar e testar**.
 5. Deve aparecer **"Tudo certo!"**.
 
-**Por que essas permissões?** O script grava os treinos nesta planilha e guarda uma cópia de cada CSV no seu Drive.
+**Por que essas permissões?** O script grava os treinos nesta planilha, guarda uma cópia de cada CSV no seu Drive, envia
+o lembrete por e-mail em seu nome, fala com o Telegram e o GitHub e roda sozinho de hora em hora para conferir o horário.
 
 Agora a planilha tem quatro abas:
 
@@ -57,7 +58,7 @@ Agora a planilha tem quatro abas:
 | **Séries** | uma linha por série: início, treino, exercício, carga, repetições, RPE… |
 | **Exercícios** | o grupo muscular e o equipamento de cada exercício |
 | **Importações** | o registro de cada CSV enviado, com o link do arquivo original |
-| **Configurações** | o objetivo e as preferências que você escolhe no site |
+| **Configurações** | o objetivo, as preferências e o lembrete que você escolhe no site |
 
 > **Não mude os cabeçalhos nem a ordem das colunas.** Se isso acontecer, o site avisa e não grava nada.
 > A aba "Página1" pode ser apagada.
@@ -127,10 +128,65 @@ semanais aparecem com 2 semanas completas de histórico, e os de estagnação, c
 - **Android (Chrome):** menu **⋮ → Adicionar à tela inicial** (ou **Instalar app**).
 - **iPhone (Safari):** botão **Compartilhar → Adicionar à Tela de Início**.
 
+## Parte 9: Lembrete semanal
+
+### Por e-mail
+
+1. No site, abra **Configurações → Lembrete semanal**.
+2. Escolha o dia e o horário, digite o e-mail e clique em **Salvar lembrete**.
+3. Clique em **Enviar teste** e confira a caixa de entrada e o spam.
+
+O padrão é domingo às 19h, com um segundo aviso na segunda no mesmo horário se você não importar. A mensagem chega até
+uma hora depois do horário. Importar até 5 dias antes do lembrete conta como feito na semana.
+
+### Por Telegram (opcional)
+
+Um bot é uma conta automática sua, gratuita. Só quem abrir o link do passo 7 recebe os lembretes.
+
+1. No Telegram, procure **@BotFather** (com o selo de verificado), abra a conversa e toque em **Iniciar**.
+2. Envie `/newbot`.
+3. Ele pede um nome: por exemplo, `Meus Treinos`.
+4. Depois pede um usuário, que precisa ser único e terminar em `bot`: por exemplo, `treinos_1234_bot`.
+5. Ele responde com o **token**, um código parecido com `123456:ABC-def`. Copie. **Trate-o como senha:** não o envie a
+   ninguém nem o coloque no GitHub.
+6. No Apps Script, em **Configurações do projeto → Propriedades do script**, adicione `TELEGRAM_TOKEN` com esse valor e
+   salve.
+7. No site, recarregue a página, abra **Configurações → Lembrete semanal** e clique em **Conectar Telegram**. Abra o link,
+   toque em **Iniciar** no Telegram, volte ao site e clique em **Confirmar conexão**. Isso também salva o dia,
+   o horário e o e-mail que estiverem na tela.
+8. Clique em **Enviar teste**.
+
+## Parte 10: Backup no GitHub
+
+Uma vez por semana, o script copia os treinos para um repositório **privado** seu. Se o repositório for público, ele se
+recusa a enviar.
+
+1. Crie um repositório **privado** no GitHub, com um README, por exemplo `treinos-dados`.
+2. Abra <https://github.com/settings/personal-access-tokens/new> para gerar um token com acesso só a ele:
+
+   | Campo | Valor |
+   |---|---|
+   | Token name | `backup-treinos` |
+   | Expiration | o prazo que preferir; quando vencer, será preciso gerar outro |
+   | Repository access | **Only select repositories** → `treinos-dados` |
+   | Permissions → Repositories | **Contents: Read and write** |
+
+3. Clique em **Generate token** e copie. Ele só aparece uma vez.
+4. Nas **Propriedades do script**, adicione e salve:
+
+   | Propriedade | Valor |
+   |---|---|
+   | `GITHUB_TOKEN` | o token que você copiou |
+   | `GITHUB_REPO` | `seu-usuario/treinos-dados` |
+
+5. No site, recarregue a página, abra **Configurações → Backup no GitHub** e clique em **Fazer backup agora**.
+
+Se o backup falhar, por exemplo por token vencido, o erro aparece nessa tela e você recebe um aviso pelos canais do lembrete.
+
 ## No dia a dia
 
 Exporte do Hevy e importe no site, idealmente uma vez por semana. O arquivo pode trazer o histórico inteiro: o que já
-existe não é duplicado. O lembrete semanal automático chega numa próxima etapa.
+existe não é duplicado.
 
 - **Corrigir um treino:** corrija no Hevy e importe de novo. Mudanças feitas à mão na planilha são substituídas se o
   mesmo treino vier no próximo CSV.
@@ -140,6 +196,9 @@ existe não é duplicado. O lembrete semanal automático chega numa próxima eta
 ## Backup e recuperação
 
 - **CSVs originais:** pasta **Treinos Dashboard - CSVs originais**, no seu Drive.
+- **Repositório de backup:** `treinos.csv` tem o histórico completo. Para restaurar, importe esse arquivo no site. Os
+  grupos musculares e as preferências estão em `exercicios.csv` e `configuracoes.csv`: copie as linhas para as abas
+  **Exercícios** e **Configurações**, sem mudar o cabeçalho. As versões antigas ficam em **History**, no GitHub.
 - **Versões da planilha:** **Arquivo → Histórico de versões → Ver histórico de versões**.
 - **Refazer tudo do zero:** apague as linhas da aba **Séries**, menos o cabeçalho, e importe pelo site o CSV mais
   recente. Se ele não tiver o histórico completo, importe todos, do mais antigo para o mais novo.
@@ -149,7 +208,8 @@ existe não é duplicado. O lembrete semanal automático chega numa próxima eta
 Quando uma entrega mudar o `Code.gs`:
 
 1. Copie o arquivo novo do GitHub, cole por cima do antigo no Apps Script e salve.
-2. Se a entrega pedir, rode **🏋️ Treinos → Preparar e testar** de novo.
+2. Recarregue a planilha, rode **🏋️ Treinos → Preparar e testar** e aceite as permissões novas, se aparecerem. Faça isso
+   **antes** do passo 3: sem as permissões, a versão nova não responde ao site.
 3. **Implantar → Gerenciar implantações → lápis (Editar) → Versão: Nova versão → Implantar**.
 
 Não use "Nova implantação": isso criaria outra URL, e o site continuaria na antiga.
@@ -166,5 +226,8 @@ Não use "Nova implantação": isso criaria outra URL, e o site continuaria na a
 | **O cabeçalho da aba foi alterado** | Deixe o cabeçalho como a mensagem mostra, ou use o histórico de versões. |
 | O menu **🏋️ Treinos** não aparece | Recarregue a planilha e confira se o código foi colado e salvo. |
 | **O Apps Script está na versão antiga** | Siga a seção "Atualizar o script no futuro", acima. |
+| **A verificação automática parou** ou **não foi ligada** | Na planilha, rode **🏋️ Treinos → Preparar e testar**. |
+| O lembrete não chega | Use **Enviar teste**. Confira o spam e se o e-mail foi salvo. |
+| **O GitHub recusou o GITHUB_TOKEN** | O token venceu ou foi copiado errado. Gere outro (Parte 10) e troque a propriedade. |
 | Mudei o script e nada mudou | Publique uma **Nova versão** (seção anterior). |
 | Esqueci a senha | Troque `APP_PASSWORD` nas Propriedades do script. Vale na hora, sem nova implantação. |
