@@ -95,7 +95,8 @@ Agora a planilha tem quatro abas:
    | `VITE_API_URL` | a URL que termina em `/exec` |
 
    Se aparecer **Type**, escolha **Config**. Com **Secret**, a Vercel mostra erro ao editar, por causa do prefixo
-   `VITE_`. A URL não é secreta: quem protege os treinos é a senha.
+   `VITE_`. A URL não é secreta: quem protege os treinos é a senha. Se já criou como Secret, apague a variável e crie
+   de novo, porque o tipo não pode ser trocado.
 
 5. Clique em **Deploy** e aguarde. O endereço será algo como `https://treinos-dashboard.vercel.app`.
 

@@ -14,4 +14,5 @@ linhas vazias pelo **X** pode continuar usando, mas elas podem voltar até a atu
 
 ## Revisão neutra
 
-_Pendente._
+**APROVADO**, sem problemas (modelo Sonnet). O revisor confirmou que o teste novo falha com o script anterior. A sugestão
+opcional dele, explicar no guia o que fazer com uma variável já criada como Secret, foi incluída em seguida.
