@@ -2,9 +2,14 @@
 import { h } from './dom.js';
 import { dateShort, kg, kg1, num1 } from './format.js';
 
+/** Ao escolher, a tela é redesenhada: o foco volta para o botão escolhido, para quem usa o teclado. */
 export function segmented(label, options, current, onpick) {
+  const pick = value => {
+    onpick(value);
+    document.querySelector(`.segmented[aria-label="${label}"] [aria-pressed="true"]`)?.focus({ preventScroll: true });
+  };
   return h('div', { class: 'segmented', role: 'group', 'aria-label': label }, options.map(([value, text]) =>
-    h('button', { type: 'button', 'aria-pressed': String(value === current), onclick: () => onpick(value) }, text)));
+    h('button', { type: 'button', 'aria-pressed': String(value === current), onclick: () => pick(value) }, text)));
 }
 
 export function table(head, rows) {

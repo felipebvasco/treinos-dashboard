@@ -18,8 +18,8 @@ const ROUTES = {
   exercicios: { label: 'Exercícios', icon: 'chart', view: exercisesView },
   insights: { label: 'Insights', icon: 'bulb', view: insightsView },
   historico: { label: 'Histórico', icon: 'history', view: historyView },
-  relatorio: { label: 'Relatório mensal', icon: 'calendar', view: reportView, extra: true },
-  calculadoras: { label: 'Calculadoras', icon: 'calculator', view: calculatorsView, extra: true },
+  relatorio: { label: 'Relatório mensal', icon: 'calendar', view: reportView, extra: true, parent: '' },
+  calculadoras: { label: 'Calculadoras', icon: 'calculator', view: calculatorsView, extra: true, parent: 'exercicios' },
   importar: { label: 'Importar', icon: 'upload', view: importView },
   config: { label: 'Configurações', short: 'Ajustes', icon: 'settings', view: settingsView },
 };
@@ -57,7 +57,7 @@ function shell(content, path) {
     h('nav', { class: 'nav', 'aria-label': 'Seções' },
       h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-mark' }, icon('dumbbell')), h('span', {}, 'Treinos')),
       Object.entries(ROUTES).map(([key, r]) =>
-        h('a', { class: `nav-link${r.extra ? ' extra' : ''}`, href: `#/${key}`, 'aria-current': key === path ? 'page' : null }, icon(r.icon), h('span', { class: r.short && 'long' }, r.label), r.short && h('span', { class: 'short', 'aria-hidden': 'true' }, r.short)))),
+        h('a', { class: `nav-link${r.extra ? ' extra' : ''}${ROUTES[path].parent === key ? ' parent' : ''}`, href: `#/${key}`, 'aria-current': key === path ? 'page' : null }, icon(r.icon), h('span', { class: r.short && 'long' }, r.label), r.short && h('span', { class: 'short', 'aria-hidden': 'true' }, r.short)))),
     h('main', { class: 'main', id: 'main' },
       isDemo && h('p', { class: 'notice' }, 'Modo demo com treinos fictícios. Configure ', h('code', {}, 'VITE_API_URL'), ' para usar os seus.'),
       content));

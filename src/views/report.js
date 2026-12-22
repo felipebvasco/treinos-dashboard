@@ -5,6 +5,8 @@ import { monthKey, monthReport, monthsOf } from '../stats.js';
 import { exerciseLink, kpi, recordList } from '../ui.js';
 import { musclesCard } from './muscles.js';
 
+let refocus = false;
+
 export function reportView(ctx, params) {
   const { sessions, exercises } = ctx.data;
   const now = new Date();
@@ -16,11 +18,13 @@ export function reportView(ctx, params) {
   const r = monthReport(sessions, current, now);
   const { totals: t, before } = r;
   const fresh = latestRecords(records(exerciseHistory(sessions)).filter(x => x.date >= r.from && x.date < r.to));
-  const picker = h('select', { 'aria-label': 'Mês', onchange: () => { location.hash = `#/relatorio?mes=${picker.value}`; } },
+  const picker = h('select', { 'aria-label': 'Mês', onchange: () => { refocus = true; location.hash = `#/relatorio?mes=${picker.value}`; } },
     months.map(m => h('option', { value: monthKey(m), selected: m === current }, monthLong(m))));
   const than = r.ongoing ? 'mesmo ponto do mês anterior' : 'mês anterior';
 
-  return { el: h('div', { class: 'stack' },
+  // Trocar o mês redesenha a tela: devolve o foco ao seletor
+  const mounted = () => { if (refocus) picker.focus(); refocus = false; };
+  return { mounted, el: h('div', { class: 'stack' },
     h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Relatório mensal'),
       h('p', { class: 'sub' }, r.ongoing ? 'Mês em andamento' : `${plural(r.days, 'dia treinado', 'dias treinados')}`)), h('div', { class: 'picker' }, picker)),
     !t.workouts ? h('div', { class: 'card empty' }, h('h2', {}, 'Nenhum treino neste mês')) : [
@@ -39,6 +43,6 @@ export function reportView(ctx, params) {
           h('section', { class: 'card' }, h('h2', {}, 'Exercícios mais feitos'),
             h('ul', { class: 'plain' }, r.top.map(e => h('li', { class: 'record' }, h('a', { href: exerciseLink(e.name) }, h('strong', {}, e.name)),
               h('p', { class: 'record-value' }, plural(e.sets, 'série', 'séries')))))))),
-      h('section', { class: 'card' }, h('h2', {}, 'Recordes do mês'),
+      h('section', { class: 'card' }, h('h2', {}, 'Recordes do mês'), h('p', { class: 'sub' }, 'O mais recente de cada exercício'),
         fresh.length ? recordList(fresh) : h('p', { class: 'sub' }, 'Nenhum recorde neste mês.'))]) };
 }

@@ -68,14 +68,14 @@ Se alguma linha não puder ser lida, a importação inteira para com uma mensage
 
 ### Métricas
 
-- **Volume** = carga × repetições, somando todas as séries menos as de aquecimento. A carga é a registrada no Hevy.
+- **Volume** = carga × repetições, somando todas as séries menos as de aquecimento e as de exercícios assistidos, em que a
+  carga é a ajuda da máquina.
 - **Semanas** vão de segunda a domingo.
 - **Frequência** usa os dias já passados, para a semana atual incompleta não baixar a média.
 - **Período anterior** é comparado até o mesmo ponto no tempo.
 - **1RM estimado** usa a fórmula de Epley, carga × (1 + repetições / 30), só em séries de até 12 repetições.
 - **Recorde**: superar a própria marca de carga, de 1RM estimado ou de repetições (sem carga, ou com a maior carga em séries acima
   de 12). A primeira vez é o ponto de partida.
-
 - **Mês em andamento** é comparado com o anterior até o mesmo dia e hora. Sem histórico que cubra o mês anterior, não há
   comparação.
 - **Aquecimento** usa a sequência padrão do Hevy: 40% × 5, 60% × 5 e 80% × 3.
@@ -157,7 +157,8 @@ src/catalog.js        movimentos conhecidos e exercícios para sugerir
 src/chart.js          gráficos
 src/ui.js             peças de tela compartilhadas
 src/demo.js           treinos fictícios
-src/views/            visão geral, exercícios, insights, histórico, relatório, calculadoras, importar, configurações
+src/views/            visão geral, exercícios, insights, histórico, relatório, calculadoras, importar, configurações, lembrete e
+                      backup, distribuição muscular
 tests/                testes e os serviços do Google simulados
 docs/                 um arquivo por entrega, mais o guia de setup
 ```

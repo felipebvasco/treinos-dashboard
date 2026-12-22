@@ -1,5 +1,7 @@
 // Evolução e recordes por exercício (funções puras).
-import { workSets } from './stats.js';
+import { isAssisted, workSets } from './stats.js';
+
+export { isAssisted };
 
 export const MAX_REPS_1RM = 12;
 
@@ -11,9 +13,6 @@ export function oneRepMax(set) {
   if (!set.kg || !set.reps || set.reps > MAX_REPS_1RM) return null;
   return set.reps === 1 ? set.kg : set.kg * (1 + set.reps / 30);
 }
-
-/** Nos exercícios assistidos, a carga é a ajuda da máquina: quanto menor, melhor. As regras de carga não se aplicam. */
-export const isAssisted = name => /assistid|assisted/i.test(name);
 
 const maxOf = values => {
   const valid = values.filter(v => v != null);

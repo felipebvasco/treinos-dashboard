@@ -13,11 +13,22 @@ function savedGear() {
   return { bar: BARS.includes(saved?.bar) ? saved.bar : 20, plates, step: STEPS.includes(saved?.step) ? saved.step : 2.5 };
 }
 
+// O que foi digitado sobrevive quando a tela é redesenhada (troca de tema, dados novos)
+let typed = {};
+let typedFor = null;
+
 export function calculatorsView(ctx, params) {
   const gear = savedGear();
   const save = () => { try { localStorage.setItem(SAVED, JSON.stringify(gear)); } catch { /* vale só nesta visita */ } };
-  const start = parseNumber(params.get('kg'));
-  const input = (value, oninput, placeholder) => h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: value ? num2(value) : '', placeholder, oninput });
+  if (typedFor !== String(params)) {
+    const [kgText, repsText] = ['kg', 'reps'].map(k => { const n = parseNumber(params.get(k)); return n ? num2(n) : ''; });
+    typed = { rmKg: kgText, rmReps: repsText, barKg: kgText, warmKg: kgText };
+    typedFor = String(params);
+  }
+  const input = (key, draw, placeholder) => h('input', {
+    type: 'text', inputmode: 'decimal', autocomplete: 'off', value: typed[key], placeholder,
+    oninput: e => { typed[key] = e.target.value; draw(); },
+  });
   const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
   const out = () => h('div', { class: 'result', 'aria-live': 'polite' });
   const rows = (head, list) => h('div', { class: 'table-scroll full' }, h('table', {},
@@ -27,8 +38,8 @@ export function calculatorsView(ctx, params) {
 
   // 1RM
   const rmOut = out();
-  const rmKg = input(start, drawRm, 'Ex.: 60');
-  const rmReps = input(parseNumber(params.get('reps')), drawRm, 'Ex.: 8');
+  const rmKg = input('rmKg', drawRm, 'Ex.: 60');
+  const rmReps = input('rmReps', drawRm, 'Ex.: 8');
   function drawRm() {
     const reps = parseNumber(rmReps.value);
     const rm = estimate(parseNumber(rmKg.value), reps);
@@ -45,7 +56,7 @@ export function calculatorsView(ctx, params) {
 
   // Anilhas
   const barOut = out();
-  const barKg = input(start, drawBar, 'Ex.: 80');
+  const barKg = input('barKg', drawBar, 'Ex.: 80');
   const bar = h('select', { onchange: () => { gear.bar = Number(bar.value); save(); drawBar(); } },
     BARS.map(b => h('option', { value: String(b), selected: b === gear.bar }, kg(b))));
   const plates = h('fieldset', {}, h('legend', { class: 'sub' }, 'Anilhas disponíveis (kg)'),
@@ -69,7 +80,7 @@ export function calculatorsView(ctx, params) {
 
   // Aquecimento
   const warmOut = out();
-  const warmKg = input(start, drawWarm, 'Ex.: 80');
+  const warmKg = input('warmKg', drawWarm, 'Ex.: 80');
   const step = h('select', { onchange: () => { gear.step = Number(step.value); save(); drawWarm(); } },
     STEPS.map(s => h('option', { value: String(s), selected: s === gear.step }, `de ${num2(s)} em ${num2(s)} kg`)));
   function drawWarm() {
@@ -88,8 +99,8 @@ export function calculatorsView(ctx, params) {
     h('div', { class: 'two' },
       card('1RM', 'A carga máxima estimada para uma repetição', h('div', { class: 'fields' }, field('Carga (kg)', rmKg), field('Repetições', rmReps)), rmOut),
       h('div', { class: 'stack' },
-        card('Anilhas', 'O que colocar de cada lado da barra', h('div', { class: 'fields' }, field('Carga total (kg)', barKg), field('Barra', bar)), barOut, plates),
-        card('Aquecimento', 'Três séries antes da carga de trabalho', h('div', { class: 'fields' }, field('Carga de trabalho (kg)', warmKg), field('Arredondar', step)), warmOut)))) };
+        card('Anilhas', 'O que colocar de cada lado da barra, supondo que haja anilhas suficientes', h('div', { class: 'fields' }, field('Carga total (kg)', barKg), field('Barra', bar)), barOut, plates),
+        card('Aquecimento', 'Até três séries antes da carga de trabalho. Com barra, o mínimo é o peso dela.', h('div', { class: 'fields' }, field('Carga de trabalho (kg)', warmKg), field('Arredondar', step)), warmOut)))) };
 }
 
 /** Até 2 casas, sem separador de milhar, para poder voltar ao campo de texto. */

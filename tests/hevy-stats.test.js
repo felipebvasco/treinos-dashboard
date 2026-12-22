@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estimate, loadBar, parseNumber, repTable, warmup } from '../src/calculators.js';
 import { bestSet, exerciseHistory, mostSessionReps, repRecords } from '../src/progress.js';
-import { enrich, monthKey, monthReport, monthsOf, muscleShare } from '../src/stats.js';
+import { compareShares, enrich, monthKey, monthReport, monthsOf, muscleShare } from '../src/stats.js';
 
 const set = (kg, reps, type = 'normal') => ({ index: 0, type, kg, reps, km: null, seconds: null, rpe: null });
 const workout = (start, exercises, end = null) => enrich({ start, end, title: start, exercises: Object.entries(exercises).map(([name, sets]) => ({ name, sets })) });
@@ -18,7 +18,7 @@ describe('calculadoras', () => {
   });
 
   it('lê vírgula e ponto, e recusa o resto', () => {
-    expect(['82,5', ' 60.25 ', '', '0', '-5', 'abc', '1e999'].map(parseNumber)).toEqual([82.5, 60.25, null, null, null, null, null]);
+    expect(['82,5', ' 60.25 ', '', '0', '-5', 'abc', '1e999', '1001'].map(parseNumber)).toEqual([82.5, 60.25, null, null, null, null, null, null]);
   });
 
   it('monta a barra com o menor número de anilhas', () => {
@@ -102,6 +102,22 @@ describe('relatório mensal', () => {
 
   it('lista os meses do atual ao primeiro treino, na virada do ano', () => {
     expect(monthsOf(list, new Date(2030, 1, 28)).map(monthKey)).toEqual(['2030-02', '2030-01', '2029-12']);
+  });
+
+  it('grupo que deixou de ser treinado aparece na comparação', () => {
+    const before = [{ group: 'Pernas', value: 6, share: 0.75 }, { group: 'Peito', value: 2, share: 0.25 }];
+    expect(compareShares([{ group: 'Peito', value: 4, share: 1 }], before)).toEqual([
+      { group: 'Peito', value: 4, share: 1, change: 0.75 }, { group: 'Pernas', value: 0, share: 0, change: -0.75 }]);
+  });
+
+  it('a ajuda de um exercício assistido não é volume', () => {
+    const s = workout('2030-01-05 07:00', { 'Barra Fixa (Assistida)': [set(40, 10)], A: [set(50, 10)] });
+    expect([s.volume, s.sets]).toEqual([500, 2]);
+    expect(muscleShare([s], exercises, 'volume').map(g => g.group)).toEqual(['Peito']);
+  });
+
+  it('treinos só no futuro não quebram', () => {
+    expect(monthsOf(list, new Date(2029, 5, 3)).map(monthKey)).toEqual(['2029-06']);
   });
 
   it('distribuição por séries e por volume soma 100%', () => {

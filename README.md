@@ -69,14 +69,14 @@ If any row cannot be read, the whole import stops with a message instead of impo
 
 ### Metrics
 
-- **Volume** = load × reps, added over all sets except warm-ups. Load is used as logged in Hevy.
+- **Volume** = load × reps, added over all sets except warm-ups and assisted exercises, where the load is the machine's
+  help.
 - **Weeks** run from Monday to Sunday.
 - **Frequency** uses the days elapsed, so the unfinished current week does not lower the average.
 - **Previous period** is compared up to the same point in time.
 - **Estimated 1RM** uses the Epley formula, load × (1 + reps / 30), only for sets of up to 12 reps.
 - **Record**: beating your own best load, estimated 1RM or reps (with no load, or at the top load in sets above 12 reps).
   The first time is the starting point.
-
 - **The current month** is compared with the previous one up to the same day and time. If the history does not cover the
   previous month, there is no comparison.
 - **Warm-up** uses Hevy's default sequence: 40% × 5, 60% × 5 and 80% × 3.
@@ -157,7 +157,8 @@ src/catalog.js        known movements and exercises to suggest
 src/chart.js          charts
 src/ui.js             shared interface pieces
 src/demo.js           fictional workouts
-src/views/            overview, exercises, insights, history, report, calculators, import, settings
+src/views/            overview, exercises, insights, history, report, calculators, import, settings, reminder and backup,
+                      muscle distribution
 tests/                tests and the simulated Google services
 docs/                 one file per delivery, plus the setup guide
 ```

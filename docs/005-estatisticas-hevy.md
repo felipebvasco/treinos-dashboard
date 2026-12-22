@@ -48,4 +48,24 @@ O modo demo mostra as telas novas.
 
 ## Revisão neutra
 
-_Pendente._
+Um agente sem contexto prévio (modelo Sonnet) recebeu o pedido, o combinado e o código. Ele comparou a calculadora de
+anilhas com força bruta em 47.940 cargas, sem divergência.
+
+**APROVADO COM RESSALVAS**, sem bloqueantes nem regressões. As correções foram feitas em seguida, com testes, e não passaram
+por uma segunda rodada:
+
+| Gravidade | Ressalva | O que foi feito |
+|---|---|---|
+| Média | O que era digitado nas calculadoras se perdia ao redesenhar a tela | Os valores são mantidos |
+| Média | Tabela de recordes cortada em telas de 360 px | Data mais curta |
+| Média | Um grupo que deixou de ser treinado sumia da comparação | Aparece com zero, e a mudança fica visível em cada linha |
+| Média | Trocar mês ou medida pelo teclado perdia o foco | O foco volta ao controle |
+| Baixa | Link para a calculadora podia abrir sem resultado | Só aparece quando há estimativa |
+| Baixa | "Recordes do mês" não dizia que mostra só o mais recente de cada exercício | Texto adicionado |
+| Baixa | A ajuda dos exercícios assistidos contava como volume | Deixou de contar em todas as telas |
+| Baixa | No celular, nenhum item da barra ficava marcado nas telas novas | Marca a tela de origem |
+| Baixa | READMEs com a lista de telas incompleta | Corrigido |
+| Improvável | Erro com todos os treinos no futuro, e cargas absurdas na calculadora | Tratados |
+
+**Diferença intencional:** a distribuição conta só o grupo principal de cada exercício. Os Insights também contam meia série
+para os músculos que ajudam, então os números não são iguais.

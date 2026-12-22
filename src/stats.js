@@ -21,16 +21,21 @@ export function dayKey(d) {
 /** Séries que contam nas métricas: todas menos as de aquecimento. */
 export const workSets = exercise => exercise.sets.filter(s => s.type !== 'warmup');
 
+/** Nos exercícios assistidos, a carga é a ajuda da máquina: quanto menor, melhor. As regras de carga não se aplicam. */
+export const isAssisted = name => /assistid|assisted/i.test(name);
+
+/** Carga × repetições das séries que contam. A ajuda de um exercício assistido não é volume. */
+export const exerciseVolume = exercise => (isAssisted(exercise.name) ? 0
+  : workSets(exercise).reduce((n, s) => n + (s.kg ?? 0) * (s.reps ?? 0), 0));
+
 /** Acrescenta a cada treino a data, o número de séries, o volume (kg × repetições) e a duração. */
 export function enrich(session) {
   const date = toDate(session.start);
   let sets = 0;
   let volume = 0;
   for (const exercise of session.exercises) {
-    for (const s of workSets(exercise)) {
-      sets++;
-      volume += (s.kg ?? 0) * (s.reps ?? 0);
-    }
+    sets += workSets(exercise).length;
+    volume += exerciseVolume(exercise);
   }
   const minutes = session.end ? (toDate(session.end) - date) / 60000 : null;
   return { ...session, date, sets, volume, minutes: minutes > 0 ? minutes : null };
@@ -108,14 +113,20 @@ export function muscleShare(sessions, exercises, metric = 'sets') {
   for (const session of sessions) {
     for (const exercise of session.exercises) {
       const group = exercises[exercise.name]?.group || NO_GROUP;
-      const sets = workSets(exercise);
-      const value = metric === 'sets' ? sets.length : sets.reduce((n, s) => n + (s.kg ?? 0) * (s.reps ?? 0), 0);
+      const value = metric === 'sets' ? workSets(exercise).length : exerciseVolume(exercise);
       sum.set(group, (sum.get(group) ?? 0) + value);
     }
   }
   const total = [...sum.values()].reduce((a, b) => a + b, 0);
   return [...sum].filter(([, value]) => value).map(([group, value]) => ({ group, value, share: value / total }))
     .sort((a, b) => b.value - a.value || a.group.localeCompare(b.group));
+}
+
+/** Junta a distribuição atual com a anterior. Um grupo que deixou de ser treinado aparece com zero. */
+export function compareShares(current, before) {
+  const old = new Map(before.map(g => [g.group, g.share]));
+  const gone = before.filter(g => !current.some(c => c.group === g.group)).map(g => ({ group: g.group, value: 0, share: 0 }));
+  return [...current, ...gone].map(g => ({ ...g, change: g.share - (old.get(g.group) ?? 0) }));
 }
 
 export const monthKey = d => dayKey(d).slice(0, 7);
@@ -125,7 +136,7 @@ export function monthsOf(sessions, now) {
   const first = sessions[0].date;
   const out = [];
   for (let m = new Date(now.getFullYear(), now.getMonth(), 1); m >= new Date(first.getFullYear(), first.getMonth(), 1); m = new Date(m.getFullYear(), m.getMonth() - 1, 1)) out.push(m);
-  return out;
+  return out.length ? out : [new Date(now.getFullYear(), now.getMonth(), 1)];
 }
 
 /**

@@ -1,7 +1,7 @@
 import { progressChart } from '../chart.js';
 import { fold } from '../catalog.js';
 import { h, icon } from '../dom.js';
-import { dateFull, dateShort, kg, kg1, num, num1, plural, setText, volume } from '../format.js';
+import { dateFull, dateShort, dateYear, kg, kg1, num, num1, plural, setText, volume } from '../format.js';
 import { analyze } from '../insights.js';
 import { preferences } from '../goals.js';
 import { bests, bestSet, isAssisted, MAX_REPS_1RM, mostSessionReps, oneRepMax, repRecords, score } from '../progress.js';
@@ -80,8 +80,8 @@ function detail(ctx, { history, records, insights }, name) {
   const assisted = isAssisted(name);
   const byReps = assisted ? [] : repRecords(entries);
   const strong = !assisted && bestSet(entries);
-  // A série que rende o maior 1RM estimado; sem nenhuma, a mais pesada
-  const topRm = byReps.reduce((a, r) => (!a || (oneRepMax(r) ?? 0) > (oneRepMax(a) ?? 0) ? r : a), null);
+  // A marca que rende o maior 1RM estimado. Só com séries acima de 12 repetições não há nenhuma
+  const topRm = byReps.filter(oneRepMax).reduce((a, r) => (!a || oneRepMax(r) > oneRepMax(a) ? r : a), null);
   const session = !best.kg || assisted ? mostSessionReps(entries) : null;
   const card = h('section', { class: 'card' });
   let chart;
@@ -124,9 +124,9 @@ function detail(ctx, { history, records, insights }, name) {
       card,
       byReps.length ? h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('div', {}, h('h2', {}, 'Recordes por número de repetições'),
         h('p', { class: 'sub' }, 'A maior carga que você já fez em cada número de repetições')),
-      h('a', { class: 'sub', href: `#/calculadoras?kg=${topRm.kg}&reps=${topRm.reps}` }, 'Abrir na calculadora de 1RM')),
+      topRm && h('a', { class: 'sub', href: `#/calculadoras?kg=${topRm.kg}&reps=${topRm.reps}` }, 'Abrir na calculadora de 1RM')),
       h('div', { class: 'table-scroll full' }, h('table', {}, h('thead', {}, h('tr', {}, ['Repetições', 'Maior carga', 'Quando'].map(c => h('th', { scope: 'col' }, c)))),
-        h('tbody', {}, byReps.map(r => h('tr', {}, h('td', {}, num1(r.reps)), h('td', {}, h('strong', {}, kg(r.kg))), h('td', {}, dateFull(r.date)))))))) : '',
+        h('tbody', {}, byReps.map(r => h('tr', {}, h('td', {}, num1(r.reps)), h('td', {}, h('strong', {}, kg(r.kg))), h('td', {}, dateYear(r.date)))))))) : '',
       mine.length ? h('section', { class: 'card' }, h('h2', {}, 'Recordes'), recordList(mine.slice(0, 10), { showName: false })) : ''),
   };
 }

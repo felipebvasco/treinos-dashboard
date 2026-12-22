@@ -1,10 +1,10 @@
 // Calculadoras de treino (funções puras).
 import { MAX_REPS_1RM, oneRepMax } from './progress.js';
 
-/** Aceita vírgula ou ponto. null se não for um número maior que zero. */
+/** Aceita vírgula ou ponto. null se não for um número de 0 a 1000. */
 export function parseNumber(text) {
   const n = Number(String(text ?? '').trim().replace(',', '.'));
-  return Number.isFinite(n) && n > 0 ? n : null;
+  return Number.isFinite(n) && n > 0 && n <= 1000 ? n : null;
 }
 
 /** Carga estimada para 1 a 12 repetições, pela mesma fórmula do 1RM (Epley). */
