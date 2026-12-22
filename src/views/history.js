@@ -1,15 +1,16 @@
 import { h, icon } from '../dom.js';
 import { dateFull, minutes, monthLong, num1, plural, setText, time, volume } from '../format.js';
 import { dayKey, topSet } from '../stats.js';
+import { fold } from '../catalog.js';
+import { exerciseLink } from '../ui.js';
 
 const TYPES = { warmup: 'Aquecimento', failure: 'Falha', dropset: 'Drop set' };
 const PAGE = 30;
-const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 function exerciseBlock(x) {
   const top = topSet(x);
   return h('div', { class: 'exercise' },
-    h('div', { class: 'exercise-head' }, h('h4', {}, x.name), top && h('span', {}, `melhor: ${setText(top)}`)),
+    h('div', { class: 'exercise-head' }, h('h4', {}, h('a', { href: exerciseLink(x.name) }, x.name)), top && h('span', {}, `melhor: ${setText(top)}`)),
     x.notes && h('p', { class: 'exercise-notes' }, x.notes),
     h('ol', { class: 'sets' }, x.sets.map(s => h('li', {}, h('strong', {}, setText(s)),
       s.rpe != null && h('span', {}, `RPE ${num1(s.rpe)}`),

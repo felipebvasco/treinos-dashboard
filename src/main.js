@@ -2,17 +2,21 @@ import './style.css';
 import { fetchData, getCached, getPassword, isDemo, login, logout } from './api.js';
 import { h, hideTooltip, icon, toast } from './dom.js';
 import { enrich } from './stats.js';
+import { exercisesView } from './views/exercises.js';
 import { historyView } from './views/history.js';
 import { importView } from './views/import.js';
+import { insightsView } from './views/insights.js';
 import { overviewView, skeletonView } from './views/overview.js';
 import { settingsView } from './views/settings.js';
 
 const app = document.getElementById('app');
 const ROUTES = {
-  '': { label: 'Visão geral', icon: 'home', view: overviewView },
+  '': { label: 'Visão geral', short: 'Início', icon: 'home', view: overviewView },
+  exercicios: { label: 'Exercícios', icon: 'chart', view: exercisesView },
+  insights: { label: 'Insights', icon: 'bulb', view: insightsView },
   historico: { label: 'Histórico', icon: 'history', view: historyView },
   importar: { label: 'Importar', icon: 'upload', view: importView },
-  config: { label: 'Configurações', icon: 'settings', view: settingsView },
+  config: { label: 'Configurações', short: 'Ajustes', icon: 'settings', view: settingsView },
 };
 
 let data = null;
@@ -48,7 +52,7 @@ function shell(content, path) {
     h('nav', { class: 'nav', 'aria-label': 'Seções' },
       h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-mark' }, icon('dumbbell')), h('span', {}, 'Treinos')),
       Object.entries(ROUTES).map(([key, r]) =>
-        h('a', { class: 'nav-link', href: `#/${key}`, 'aria-current': key === path ? 'page' : null }, icon(r.icon), h('span', {}, r.label)))),
+        h('a', { class: 'nav-link', href: `#/${key}`, 'aria-current': key === path ? 'page' : null }, icon(r.icon), h('span', { class: r.short && 'long' }, r.label), r.short && h('span', { class: 'short', 'aria-hidden': 'true' }, r.short)))),
     h('main', { class: 'main', id: 'main' },
       isDemo && h('p', { class: 'notice' }, 'Modo demo com treinos fictícios. Configure ', h('code', {}, 'VITE_API_URL'), ' para usar os seus.'),
       content));
@@ -66,8 +70,9 @@ function render() {
   app.replaceChildren(shell(el, path));
   cleanup = destroy;
   mounted?.();
-  if (shown !== null && shown !== path) scrollTo(0, 0);
-  shown = path;
+  const place = path + params;
+  if (shown !== null && shown !== place) scrollTo(0, 0);
+  shown = place;
 }
 
 function renderLogin() {

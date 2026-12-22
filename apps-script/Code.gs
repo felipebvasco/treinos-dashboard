@@ -6,6 +6,7 @@
  *     preview   analisa um CSV do Hevy e diz o que mudaria, sem gravar nada
  *     import    guarda o CSV original no Drive e faz o merge na planilha
  *     classify  define o grupo muscular de exercícios
+ *     settings  grava objetivo e preferências
  * - doGet  → só confirma que a API está no ar (nunca devolve dados)
  * - Menu "🏋️ Treinos" na planilha → preparar e testar a configuração
  *
@@ -35,10 +36,23 @@ const TABS = {
     header: ['Data', 'Arquivo', 'Novos', 'Atualizados', 'Iguais', 'Substituídos', 'Séries no histórico', 'CSV original'],
     formats: ['@', '@', '0', '0', '0', '0', '0', '@'],
   },
+  settings: {
+    name: 'Configurações',
+    header: ['Chave', 'Valor'],
+    formats: ['@', '@'],
+  },
 };
 
 const GROUPS = ['Peito', 'Costas', 'Ombros', 'Bíceps', 'Tríceps', 'Antebraço', 'Trapézio', 'Abdômen', 'Lombar',
   'Quadríceps', 'Posterior de coxa', 'Glúteos', 'Adutores', 'Abdutores', 'Panturrilhas', 'Corpo inteiro', 'Cardio', 'Outros'];
+
+/** Preferências aceitas. Listas ficam na planilha separadas por vírgula. */
+const SETTINGS = {
+  goal: { values: ['hipertrofia', 'forca', 'emagrecimento', 'condicionamento'] },
+  days: { values: ['1', '2', '3', '4', '5', '6', '7'] },
+  equipment: { values: ['Barra', 'Halter', 'Máquina', 'Cabo', 'Peso corporal'], list: true, required: true },
+  limits: { values: ['Joelho', 'Lombar', 'Ombro', 'Cotovelo ou punho'], list: true },
+};
 
 /** Exercícios já classificados. Os que não estão aqui aparecem no site para você classificar. */
 const KNOWN_EXERCISES = {
@@ -122,6 +136,7 @@ function doPost(e) {
       case 'preview': return json_(previewImport_(body));
       case 'import': return json_(importCsv_(body));
       case 'classify': return json_(classify_(body.items));
+      case 'settings': return json_(saveSettings_(body.settings));
       default: throw new Error('Ação desconhecida.');
     }
   } catch (err) {
@@ -568,11 +583,52 @@ function classify_(items) {
   }
 }
 
+function readSettings_() {
+  const out = {};
+  rows_('settings').forEach(r => {
+    const spec = Object.prototype.hasOwnProperty.call(SETTINGS, r[0]) ? SETTINGS[r[0]] : null;
+    if (!spec) return;
+    const value = text_(r[1]);
+    out[r[0]] = spec.list ? value.split(',').map(v => v.trim()).filter(v => v) : value;
+  });
+  return out;
+}
+
+/** Grava só as chaves recebidas; as outras linhas da aba ficam como estão. */
+function saveSettings_(input) {
+  const changes = Object.keys(input || {}).map(key => {
+    const spec = Object.prototype.hasOwnProperty.call(SETTINGS, key) ? SETTINGS[key] : null;
+    if (!spec) throw new Error('Configuração desconhecida: ' + key);
+    if (spec.list && !Array.isArray(input[key])) throw new Error('Valor inválido em ' + key + '.');
+    const values = spec.list ? input[key].map(String) : [String(input[key])];
+    if (values.some(v => spec.values.indexOf(v) === -1) || (spec.required && !values.length)) {
+      throw new Error('Valor inválido em ' + key + '.');
+    }
+    return [key, values.join(', ')];
+  });
+  if (!changes.length) throw new Error('Nenhuma configuração informada.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = tab_('settings');
+    changes.forEach(change => {
+      const row = rows_('settings').map(r => String(r[0])).indexOf(change[0]);
+      if (row === -1) sheet.appendRow(change);
+      else sheet.getRange(row + 2, 2).setValue(change[1]);
+    });
+    SpreadsheetApp.flush();
+    return { settings: readSettings_() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function readAll_() {
   return {
     sessions: readSessions_(),
     exercises: readExercises_(),
     groups: GROUPS,
+    settings: readSettings_(),
     imports: rows_('imports').filter(r => r[0] !== '').reverse().slice(0, 20).map(r => ({
       date: dateCell_(r[0]), file: text_(r[1]), added: toNumber_(r[2]) || 0, updated: toNumber_(r[3]) || 0,
       same: toNumber_(r[4]) || 0, replaced: toNumber_(r[5]) || 0, url: text_(r[7]),

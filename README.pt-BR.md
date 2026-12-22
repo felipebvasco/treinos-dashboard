@@ -10,6 +10,8 @@ Não custa nada: site estático na Vercel, Google Apps Script como API e Google 
 
 ![Tela de visão geral com dados fictícios](docs/guia/img/visao-geral.png)
 
+![Tela de insights com dados fictícios](docs/guia/img/insights.png)
+
 > Este repositório é público e tem só código e dados fictícios. Os treinos reais ficam na conta Google do dono, e o
 > `.gitignore` bloqueia `*.csv` e `*.xlsx`.
 
@@ -20,6 +22,12 @@ Não custa nada: site estático na Vercel, Google Apps Script como API e Google 
 - **Gráficos**: volume, séries, treinos ou duração por semana; séries por grupo muscular; calendário de treinos.
 - **Histórico**: todos os treinos, com busca por treino ou exercício, carga, repetições, RPE e tipo de série.
 - **Importação com prévia**: veja o que é novo, atualizado ou já existente antes de gravar.
+- **Exercícios**: evolução de cada exercício (1RM estimado, carga, volume, repetições), melhores marcas e recordes.
+- **Objetivos**: escolha hipertrofia, força, emagrecimento ou condicionamento, dias por semana, equipamentos disponíveis
+  e articulações a poupar. As metas e sugestões seguem a escolha, e a meta da semana aparece na visão geral.
+- **Insights**: quando subir a carga, exercícios estagnados, grupos abaixo da meta, desequilíbrios e frequência, cada um
+  com os números que o explicam.
+- **Sugestões de exercícios** para o que falta no treino, filtradas pelos seus equipamentos e limitações.
 - **Grupos musculares**: exercícios comuns já vêm classificados; os novos você classifica uma vez.
 - **Privado**: a leitura também exige a senha, não só a gravação.
 - **Tema claro e escuro**, pensado primeiro para o celular e instalável na tela inicial.
@@ -53,6 +61,35 @@ Se alguma linha não puder ser lida, a importação inteira para com uma mensage
 - **Semanas** vão de segunda a domingo.
 - **Frequência** usa os dias já passados, para a semana atual incompleta não baixar a média.
 - **Período anterior** é comparado até o mesmo ponto no tempo.
+- **1RM estimado** usa a fórmula de Epley, carga × (1 + repetições / 30), só em séries de até 12 repetições.
+- **Recorde**: superar a própria marca de carga, de 1RM estimado ou, sem carga, de repetições. A primeira vez é o ponto
+  de partida.
+
+### Regras dos insights
+
+Tudo é calculado por regras fixas em [`src/insights.js`](src/insights.js), sem IA e sem custo.
+
+| Insight | Condição |
+|---|---|
+| Subir a carga | No último treino, 2 séries ou mais na maior carga, todas no topo da faixa de repetições do objetivo ou acima |
+| Carga alta para o objetivo | Igual, com todas as séries abaixo do mínimo da faixa |
+| Estagnado ou em queda | 5 treinos ou mais em 4 semanas, sem marca nova de 1RM estimado nem de carga nos 3 últimos. "Queda" acima de 5% |
+| Poucas séries / muitas séries | Média semanal abaixo da meta, ou mais de 20% acima dela |
+| Desequilíbrio | Peito e costas, ou quadríceps e posterior, com o dobro de séries diretas ou mais |
+| Frequência | Média semanal na meta ou acima, ou pelo menos 0,5 abaixo. Também avisa após 7 dias sem treinar |
+
+As médias semanais usam até 4 semanas completas e precisam de pelo menos 2. Músculos que ajudam num exercício contam
+meia série.
+
+| Objetivo | Repetições por série | Séries semanais, grupos grandes |
+|---|---|---|
+| Hipertrofia | 6 a 12 | 10 a 20 |
+| Força | 3 a 6 | 8 a 15 |
+| Emagrecimento | 8 a 15 | 8 a 15 |
+| Condicionamento | 12 a 20 | 6 a 12 |
+
+Bíceps, tríceps, panturrilhas, abdômen e glúteos usam 60% dessas séries. São pontos de partida usuais, não regras, e
+este projeto não substitui a orientação de um profissional.
 
 ## Configuração
 
@@ -92,9 +129,14 @@ VITE_API_URL=http://localhost:8787 npm run dev        # em outro terminal
 apps-script/Code.gs   API: senha, leitura do CSV, merge, Sheets e Drive
 src/api.js            requisições, senha salva e cache local
 src/stats.js          métricas (funções puras)
-src/chart.js          gráfico semanal
+src/progress.js       evolução e recordes por exercício
+src/insights.js       regras dos insights e das sugestões
+src/goals.js          objetivos, metas e preferências
+src/catalog.js        movimentos conhecidos e exercícios para sugerir
+src/chart.js          gráficos
+src/ui.js             peças de tela compartilhadas
 src/demo.js           treinos fictícios
-src/views/            visão geral, histórico, importar, configurações
+src/views/            visão geral, exercícios, insights, histórico, importar, configurações
 tests/                testes e os serviços do Google simulados
 docs/                 um arquivo por entrega, mais o guia de setup
 ```
@@ -110,7 +152,7 @@ docs/                 um arquivo por entrega, mais o guia de setup
 ## Próximas etapas
 
 1. ✅ Base: importação, merge, senha, visão geral, histórico, modo demo, cópia dos CSVs no Drive
-2. Análise: evolução por exercício, 1RM estimado, recordes, objetivos escolhíveis, insights e sugestões de exercícios
+2. ✅ Análise: evolução por exercício, 1RM estimado, recordes, objetivos escolhíveis, insights e sugestões de exercícios
 3. Automação: lembrete semanal configurável por e-mail e Telegram, backup semanal num repositório privado do GitHub
 4. Extras: cardio, peso e medidas corporais
 5. Opcional: análise com IA

@@ -181,3 +181,60 @@ th { color: var(--ink-2); font-weight: 500; }
   .segmented button { padding: 0 10px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 3s !important; transition: none !important; } }
+
+/* Análise */
+.nav-link .short { display: none; }
+.goal .card-head { margin-bottom: 12px; align-items: center; }
+.steps { display: flex; gap: 6px; }
+.steps span { flex: 1; height: 8px; border-radius: 4px; background: var(--surface-2); }
+.steps .on { background: var(--accent); }
+.insights, .suggestions, .exercise-list { list-style: none; padding: 0; }
+.insights.card { padding: 6px 20px; }
+.insight { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.insight:last-child, .suggestions li:last-child { border: 0; }
+.insight-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); font-weight: 700; font-size: 0.875rem; }
+.kind-warn .insight-mark { background: #fbb315; color: #0b0b0b; }
+.kind-up .insight-mark { background: var(--accent); color: var(--on-accent); }
+.kind-good .insight-mark { color: var(--good); }
+.record { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.record-value { text-align: right; }
+.record-value > * { white-space: nowrap; }
+.suggestions li { padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 0.9375rem; }
+.suggestion-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chip { padding: 2px 10px; border-radius: 99px; background: var(--surface-2); font-size: 0.75rem; }
+.card.exercise-list { padding: 0; overflow: hidden; }
+.exercise-list li + li { border-top: 1px solid var(--line); }
+.exercise-list a { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 20px; text-decoration: none; }
+.exercise-list a:hover { background: var(--surface-2); }
+.exercise-list a:focus-visible { outline-offset: -2px; }
+.exercise-list a > span { display: grid; }
+.exercise-now { text-align: right; white-space: nowrap; font-size: 0.9375rem; }
+.exercise-now .up { font-size: 0.875rem; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.key { width: 14px; height: 10px; border-radius: 3px; background: var(--accent); }
+.key:not(:first-child) { margin-left: 8px; }
+.key.indirect, .bar.indirect { background: color-mix(in oklab, var(--accent) 45%, var(--surface)); }
+.key.band, .target-track .band { background: var(--grid); }
+.bars.targets li { grid-template-columns: 124px 1fr 40px 60px; min-height: 36px; }
+.target-track { position: relative; height: 26px; display: flex; align-items: center; }
+.target-track .band { position: absolute; top: 0; bottom: 0; border-radius: 5px; }
+.stack-bar { position: relative; display: flex; gap: 2px; width: 100%; }
+.stack-bar .bar:not(:last-child) { border-radius: 0; }
+.bars li:hover .bar.indirect { background: color-mix(in oklab, var(--accent) 60%, var(--surface)); }
+fieldset { border: 0; padding: 0; min-width: 0; }
+legend { padding: 0; font-size: 0.9375rem; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 10px; }
+.option { display: flex; gap: 12px; padding: 14px; border: 1px solid var(--control); border-radius: 12px; cursor: pointer; }
+.option > span { display: grid; }
+.option:has(:checked) { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 12%, var(--surface)); }
+input[type='radio'] { width: 20px; min-height: 20px; height: 20px; padding: 0; accent-color: var(--accent); flex: none; }
+.checks { display: flex; flex-wrap: wrap; gap: 0 20px; }
+@media (max-width: 760px) {
+  .kpis > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .nav-link .long { display: none; }
+  .nav-link .short { display: inline; }
+  .bars.targets li { grid-template-columns: 1fr auto 56px; gap: 2px 8px; padding: 6px 0; }
+  .bars.targets .target-track { grid-row: 2; grid-column: 1 / -1; }
+  .insights.card { padding: 4px 16px; }
+  .exercise-list a { padding: 12px 16px; }
+}

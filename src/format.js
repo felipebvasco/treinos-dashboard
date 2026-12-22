@@ -6,6 +6,8 @@ const dec2 = nf(2);
 export const num = n => int.format(n);
 export const num1 = n => dec1.format(n);
 export const kg = n => `${dec2.format(n)} kg`;
+/** Para valores estimados, em que mais de uma casa seria falsa precisão. */
+export const kg1 = n => `${dec1.format(n)} kg`;
 /** Volume: em kg até 10 mil, em toneladas a partir daí. */
 export const volume = n => (n < 10000 ? `${int.format(n)} kg` : `${dec1.format(n / 1000)} t`);
 export const plural = (n, one, many) => `${int.format(n)} ${n === 1 ? one : many}`;
