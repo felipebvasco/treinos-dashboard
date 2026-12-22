@@ -4,7 +4,7 @@ import { h, icon } from '../dom.js';
 import { dateFull, dateShort, dateYear, kg, kg1, num, num1, plural, setText, volume } from '../format.js';
 import { analyze } from '../insights.js';
 import { preferences } from '../goals.js';
-import { bests, bestSet, isAssisted, MAX_REPS_1RM, mostSessionReps, oneRepMax, repRecords, score } from '../progress.js';
+import { bests, bestSet, isAssisted, MAX_REPS_1RM, mostSessionReps, oneRepMax, repRecords, trend } from '../progress.js';
 import { groupOrder, NO_GROUP } from '../stats.js';
 import { exerciseLink, insightItem, recordList, segmented, table } from '../ui.js';
 
@@ -18,12 +18,6 @@ let metric = 'oneRm';
 let sort = 'recent';
 let group = '';
 let query = '';
-
-const change = (first, last) => {
-  const a = score(first);
-  const b = score(last);
-  return a && b && first !== last && (first.oneRm != null) === (last.oneRm != null) ? (b / a - 1) * 100 : null;
-};
 
 const signed = n => `${n > 0 ? '+' : ''}${num1(n)}%`;
 const last = list => list.at(-1);
@@ -54,21 +48,19 @@ function sparkline(values) {
   return svg;
 }
 
-function exerciseCard({ name, entries, pct }) {
+function exerciseCard({ name, entries, pct, values }) {
   const now = last(entries);
-  // Só valores da mesma medida: 1RM com 1RM, repetições com repetições
-  const same = entries.filter(e => (e.oneRm != null) === (now.oneRm != null) && score(e)).map(score);
   return h('li', {}, h('a', { class: 'card tile', href: exerciseLink(name) },
     h('strong', { class: 'tile-name' }, name),
-    sparkline(same.slice(-12)),
-    h('span', { class: 'tile-now' }, h('strong', {}, now.kg ? kg(now.kg) : now.reps ? `${num(now.reps)} rep.` : '–'),
+    sparkline(values.slice(-12)),
+    h('span', { class: 'tile-now' }, h('strong', {}, now.kg ? kg(now.kg) : now.reps ? `${num(now.reps)} rep.` : '–', now.kg && isAssisted(name) ? h('span', { class: 'sub' }, ' de ajuda') : ''),
       pct == null ? '' : h('span', { class: pct > 0 ? 'up' : 'sub' }, signed(pct))),
-    h('span', { class: 'sub' }, `${plural(entries.length, 'treino', 'treinos')} · ${dateShort(now.date)}`)));
+    h('span', { class: 'sub tile-meta' }, h('span', {}, plural(entries.length, 'treino', 'treinos')), h('span', {}, dateShort(now.date)))));
 }
 
 function list(ctx, { history }) {
   const { exercises } = ctx.data;
-  const all = [...history].map(([name, entries]) => ({ name, entries, group: exercises[name]?.group || NO_GROUP, pct: change(entries[0], last(entries)) }));
+  const all = [...history].map(([name, entries]) => ({ name, entries, group: exercises[name]?.group || NO_GROUP, ...trend(entries) }));
   const SORTS = {
     recent: ['Recentes', (a, b) => last(b.entries).date - last(a.entries).date],
     progress: ['Evolução', (a, b) => (b.pct ?? -Infinity) - (a.pct ?? -Infinity)],
@@ -101,8 +93,14 @@ function list(ctx, { history }) {
   }
   const search = h('input', { type: 'search', value: query, placeholder: 'Buscar exercício ou grupo', 'aria-label': 'Buscar exercício ou grupo', oninput: e => { query = e.target.value; draw(); } });
   draw();
-  return { el: h('div', { class: 'stack' },
-    h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Exercícios'), h('p', { class: 'sub' }, 'A porcentagem compara o 1RM estimado do primeiro e do último treino. ', h('a', { href: '#/calculadoras' }, 'Calculadoras'))),
+  // Ao voltar de um exercício, o filtro escolhido precisa estar à vista
+  const mounted = () => {
+    const chips = controls.querySelector('.chips');
+    const on = chips.querySelector('[aria-pressed="true"]');
+    chips.scrollLeft = on.offsetLeft - chips.offsetLeft - (chips.clientWidth - on.offsetWidth) / 2;
+  };
+  return { mounted, el: h('div', { class: 'stack' },
+    h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Exercícios'), h('p', { class: 'sub' }, 'A porcentagem compara o 1RM estimado (ou as repetições, sem carga) do primeiro e do último treino. A linha mostra os últimos 12. ', h('a', { href: '#/calculadoras' }, 'Calculadoras'))),
       h('label', { class: 'search' }, icon('search'), search)),
     controls, count, box) };
 }
@@ -113,7 +111,7 @@ function detail(ctx, { history, records, insights }, name) {
   const available = Object.keys(METRICS).filter(k => entries.some(e => e[k]));
   const mine = records.filter(r => r.name === name);
   const notes = insights.filter(i => i.href === exerciseLink(name));
-  const pct = change(entries[0], last(entries));
+  const { pct, since } = trend(entries);
   const assisted = isAssisted(name);
   const byReps = assisted ? [] : repRecords(entries);
   const strong = !assisted && bestSet(entries);
@@ -149,7 +147,7 @@ function detail(ctx, { history, records, insights }, name) {
     el: h('div', { class: 'stack' },
       h('header', { class: 'page-head' }, h('div', {}, h('a', { class: 'sub', href: '#/exercicios' }, '← Exercícios'), h('h1', {}, name),
         h('p', { class: 'sub' }, `${ctx.data.exercises[name]?.group || NO_GROUP} · ${plural(entries.length, 'treino', 'treinos')}`,
-          pct == null ? '' : ` · ${signed(pct)} desde ${dateShort(entries[0].date)}`))),
+          pct == null ? '' : ` · ${signed(pct)} desde ${dateShort(since)}`))),
       notes.length ? h('ul', { class: 'card insights' }, notes.map(insightItem)) : '',
       assisted ? h('p', { class: 'notice' }, 'Em exercícios assistidos, a carga é a ajuda da máquina: quanto menor, melhor. Por isso não há recordes nem conselhos de carga.') : '',
       h('div', { class: 'kpis' },

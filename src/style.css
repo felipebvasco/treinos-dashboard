@@ -266,7 +266,9 @@ input[type='radio'] { width: 20px; min-height: 20px; height: 20px; padding: 0; a
 .tile-now { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; }
 .tile-name + .tile-now { margin-top: auto; }
 .tile-now strong { font-size: 1.25rem; letter-spacing: -0.02em; }
-.tile-now span { font-size: 0.875rem; }
+.tile-now span { font-size: 0.875rem; letter-spacing: 0; }
+.tile-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+.tile-meta span { white-space: nowrap; }
 @media (max-width: 760px) {
   .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
   .tile { padding: 14px; }
