@@ -11,7 +11,15 @@ function listOf(title, items, text) {
 
 export function importView(ctx) {
   const panel = h('div', { class: 'stack', 'aria-live': 'polite' });
-  const imports = ctx.data.imports;
+  const log = h('div', {});
+
+  function drawLog() {
+    const { imports } = ctx.data;
+    log.replaceChildren(imports.length ? h('section', { class: 'card' }, h('h2', {}, 'Últimas importações'),
+      h('ul', { class: 'plain' }, imports.map(i => h('li', {}, h('strong', {}, dateFull(toDate(i.date))),
+        ` · ${plural(i.added, 'novo', 'novos')}, ${plural(i.updated, 'atualizado', 'atualizados')} · `,
+        /^https:\/\//.test(i.url) ? h('a', { href: i.url, target: '_blank', rel: 'noopener' }, 'CSV original') : '')))) : '');
+  }
 
   function fail(err) {
     if (err.code === 'auth') return ctx.onError(err);
@@ -49,6 +57,7 @@ export function importView(ctx) {
       try {
         const { result, data } = await importCsv(csv, fileName, [...new Set(boxes.filter(b => b.checked).map(b => b.value))]);
         ctx.setData(data, { render: false });
+        drawLog();
         done(result, p.unknownExercises.length);
       } catch (err) { fail(err); }
     };
@@ -81,12 +90,10 @@ export function importView(ctx) {
   }
 
   pick();
+  drawLog();
   return { el: h('div', { class: 'stack' }, h('header', { class: 'page-head' }, h('h1', {}, 'Importar')),
     panel,
     h('section', { class: 'card' }, h('h2', {}, 'Como exportar do Hevy'),
       h('p', { class: 'sub' }, 'No app: Perfil → Configurações → Exportar e importar dados → Exportar dados → treinos. Envie o arquivo sem abrir e salvar no Excel, que muda as datas.')),
-    imports.length ? h('section', { class: 'card' }, h('h2', {}, 'Últimas importações'),
-      h('ul', { class: 'plain' }, imports.map(i => h('li', {}, h('strong', {}, dateFull(toDate(i.date))),
-        ` · ${plural(i.added, 'novo', 'novos')}, ${plural(i.updated, 'atualizado', 'atualizados')} · `,
-        /^https:\/\//.test(i.url) ? h('a', { href: i.url, target: '_blank', rel: 'noopener' }, 'CSV original') : '')))) : '') };
+    log) };
 }

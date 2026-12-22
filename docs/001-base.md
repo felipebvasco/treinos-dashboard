@@ -57,7 +57,8 @@ uma imitação dos serviços do Google. A primeira importação real, pelo [guia
 Um agente sem contexto prévio recebeu o pedido, o que foi combinado e o código, e testou por conta própria.
 
 **Rodada 1: APROVADO COM RESSALVAS.** Todos os itens da etapa foram considerados atendidos, menos a privacidade do
-repositório (parcial), corrigida antes do primeiro envio ao GitHub.
+repositório (parcial), corrigida antes do primeiro envio ao GitHub. O item 1 era bloqueante para publicar e o 2, importante;
+os dois também tornavam incorretas as frases "nenhum dado real no repositório" e "tudo ou nada" da documentação, que agora valem.
 
 | # | Ressalva | O que foi feito |
 |---|---|---|
@@ -72,3 +73,11 @@ repositório (parcial), corrigida antes do primeiro envio ao GitHub.
 | 9 | Números inteiros poderiam aparecer como "50," na planilha | Formato numérico automático |
 
 A lista de exercícios já classificados também foi ampliada com outros exercícios comuns.
+
+**Rodada 2: APROVADO.** Correções conferidas, sem regressões e sem dados reais nos commits. Pontos menores que sobraram:
+
+| Ponto | O que foi feito |
+|---|---|
+| "Últimas importações" não se atualizava na própria tela | Corrigido depois da rodada 2 |
+| O formato `General` não foi confirmado no Google real | A conferir no passo "Preparar e testar" do guia |
+| O registro da rodada 1 omitia a gravidade dos itens 1 e 2 | Texto acima completado |
