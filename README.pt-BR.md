@@ -28,6 +28,9 @@ Não custa nada: site estático na Vercel, Google Apps Script como API e Google 
 - **Insights**: quando subir a carga, exercícios estagnados, grupos abaixo da meta, desequilíbrios e frequência, cada um
   com os números que o explicam.
 - **Sugestões de exercícios** para o que falta no treino, filtradas pelos seus equipamentos e limitações.
+- **Lembrete semanal** por e-mail, Telegram ou ambos, no dia e horário que você escolher, com um segundo aviso no dia
+  seguinte. Não é enviado se você já importou na semana.
+- **Backup semanal** num repositório privado do GitHub, num CSV que o próprio site importa de volta.
 - **Grupos musculares**: exercícios comuns já vêm classificados; os novos você classifica uma vez.
 - **Privado**: a leitura também exige a senha, não só a gravação.
 - **Tema claro e escuro**, pensado primeiro para o celular e instalável na tela inicial.
@@ -156,8 +159,9 @@ docs/                 um arquivo por entrega, mais o guia de setup
 
 1. ✅ Base: importação, merge, senha, visão geral, histórico, modo demo, cópia dos CSVs no Drive
 2. ✅ Análise: evolução por exercício, 1RM estimado, recordes, objetivos escolhíveis, insights e sugestões de exercícios
-3. Automação: lembrete semanal configurável por e-mail e Telegram, backup semanal num repositório privado do GitHub
-4. Extras: cardio, peso e medidas corporais
+3. ✅ Automação: lembrete semanal configurável por e-mail e Telegram, backup semanal num repositório privado do GitHub
+4. Estatísticas do Hevy que faltam: recordes por número de repetições, calculadoras de 1RM, anilhas e aquecimento, distribuição
+   muscular, relatório mensal, cardio, peso e medidas corporais
 5. Opcional: análise com IA
 
 Cada entrega é um pull request com um arquivo em [`docs/`](docs/).

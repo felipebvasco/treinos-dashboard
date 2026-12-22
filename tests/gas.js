@@ -1,6 +1,6 @@
 // Carrega o Code.gs em Node com uma imitação em memória dos serviços do Google.
 import { readFileSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const source = readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8');
 
@@ -41,10 +41,13 @@ class Sheet {
   appendRow(row) { this.maxRows = Math.max(this.maxRows, this.getLastRow() + 1); this.getRange(this.getLastRow() + 1, 1, 1, row.length).setValues([row]); }
 }
 
-export function loadGas({ password = 'senha-de-teste', driveFails = false } = {}) {
+export function loadGas({ password = 'senha-de-teste', driveFails = false, fetch = () => { throw new Error('sem rede'); } } = {}) {
   const props = { APP_PASSWORD: password };
   const sheets = {};
   const files = [];
+  const mails = [];
+  const triggers = [];
+  const alerts = [];
   const folder = {
     getId: () => 'pasta', isTrashed: () => false, getUrl: () => 'https://drive/pasta',
     createFile: blob => {
@@ -61,21 +64,37 @@ export function loadGas({ password = 'senha-de-teste', driveFails = false } = {}
   };
   const services = {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {} },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {}, getUi: () => ({ ButtonSet: {}, alert: (...a) => alerts.push(a) }) },
+    MailApp: { sendEmail: (to, subject, body) => { mails.push({ to, subject, body }); } },
+    UrlFetchApp: {
+      fetch: (url, options) => {
+        const { status = 200, data } = fetch(url, options);
+        return { getResponseCode: () => status, getContentText: () => (typeof data === 'string' ? data : JSON.stringify(data)) };
+      },
+    },
+    ScriptApp: {
+      getProjectTriggers: () => [...triggers],
+      deleteTrigger: t => { triggers.splice(triggers.indexOf(t), 1); },
+      newTrigger: name => ({ timeBased: () => ({ everyHours: hours => ({ create: () => { triggers.push({ hours, getHandlerFunction: () => name }); } }) }) }),
+    },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     DriveApp: { getFolderById: () => folder, createFolder: () => folder },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ text: t, setMimeType() { return this; } }) },
     Utilities: {
       sleep() {},
-      newBlob: (data, type, name) => ({ data, type, name }),
+      newBlob: (data, type, name) => ({ data, type, name, getBytes: () => [...new Int8Array(Buffer.from(data))] }),
+      base64Encode: bytes => Buffer.from(Int8Array.from(bytes)).toString('base64'),
+      DigestAlgorithm: { SHA_1: 'sha1' },
+      computeDigest: (algorithm, bytes) => [...new Int8Array(createHash(algorithm).update(Buffer.from(Int8Array.from(bytes))).digest())],
+      getUuid: randomUUID,
       formatDate: d => new Date(d.getTime() - 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' '),
     },
   };
   const api = new Function(...Object.keys(services),
-    source + '\nreturn { doGet, doPost, parseCsv_, parseDate_, parseHevy_, planMerge_ };')(...Object.values(services));
+    source + '\nreturn { doGet, doPost, parseCsv_, parseDate_, parseHevy_, planMerge_, dueReminder_, runAutomation_, localMs_, prepararETestar, sessionsCsv_, readSessions_ };')(...Object.values(services));
   const call = (action, payload = {}, pass = password) =>
     JSON.parse(api.doPost({ postData: { contents: JSON.stringify({ action, password: pass, ...payload }) } }).text);
-  return { ...api, call, sheets, files, props };
+  return { ...api, call, sheets, files, props, mails, triggers, alerts };
 }
 
 const COLUMNS = ['title', 'start_time', 'end_time', 'description', 'exercise_title', 'superset_id', 'exercise_notes',

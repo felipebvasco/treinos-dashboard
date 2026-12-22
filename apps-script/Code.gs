@@ -6,13 +6,17 @@
  *     preview   analisa um CSV do Hevy e diz o que mudaria, sem gravar nada
  *     import    guarda o CSV original no Drive e faz o merge na planilha
  *     classify  define o grupo muscular de exercícios
- *     settings  grava objetivo e preferências
+ *     settings  grava objetivo, preferências e lembrete
+ *     testReminder, telegramLink, telegramConfirm, backup → botões da tela de Configurações
  * - doGet  → só confirma que a API está no ar (nunca devolve dados)
  * - Menu "🏋️ Treinos" na planilha → preparar e testar a configuração
  *
  * Propriedades do script (Configurações do projeto → Propriedades do script):
  *   APP_PASSWORD → senha do site, com pelo menos 10 caracteres
+ *   TELEGRAM_TOKEN → opcional, token do bot criado no @BotFather
+ *   GITHUB_TOKEN, GITHUB_REPO → opcionais, backup semanal num repositório privado (usuario/repositorio)
  *   BACKUP_FOLDER_ID → preenchida sozinha com a pasta dos CSVs no Drive
+ *   As demais (AUTOMATION_RUN, SENT_EMAIL, BACKUP_OK…) são controladas pelo script
  */
 
 const MIN_PASSWORD = 10;
@@ -52,6 +56,13 @@ const SETTINGS = {
   days: { values: ['1', '2', '3', '4', '5', '6', '7'] },
   equipment: { values: ['Barra', 'Halter', 'Máquina', 'Cabo', 'Peso corporal'], list: true, required: true },
   limits: { values: ['Joelho', 'Lombar', 'Ombro', 'Cotovelo ou punho'], list: true },
+  reminder: { values: ['on', 'off'] },
+  reminderDay: { values: ['0', '1', '2', '3', '4', '5', '6'] },
+  reminderHour: { values: Array.from({ length: 24 }, (_, i) => String(i)) },
+  reminderRepeat: { values: ['on', 'off'] },
+  telegram: { values: ['on', 'off'] },
+  email: { pattern: /^(|[A-Za-z0-9][\w.+-]*@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+)$/ },
+  siteUrl: { pattern: /^(|https?:\/\/[A-Za-z0-9.-]+(:\d+)?)$/ },
 };
 
 /** Exercícios já classificados. Os que não estão aqui aparecem no site para você classificar. */
@@ -137,6 +148,10 @@ function doPost(e) {
       case 'import': return json_(importCsv_(body));
       case 'classify': return json_(classify_(body.items));
       case 'settings': return json_(saveSettings_(body.settings));
+      case 'testReminder': return json_(testReminder_());
+      case 'telegramLink': return json_(telegramLink_());
+      case 'telegramConfirm': return json_(telegramConfirm_());
+      case 'backup': return json_(backup_());
       default: throw new Error('Ação desconhecida.');
     }
   } catch (err) {
@@ -152,6 +167,10 @@ function json_(data) {
 function prop_(name) {
   const raw = PropertiesService.getScriptProperties().getProperty(name);
   return raw == null ? '' : String(raw).replace(/[\u00AD\u200B-\u200F\u2060\uFEFF]/g, '').trim();
+}
+
+function setProp_(name, value) {
+  PropertiesService.getScriptProperties().setProperty(name, value);
 }
 
 function checkPassword_(password) {
@@ -601,7 +620,7 @@ function saveSettings_(input) {
     if (!spec) throw new Error('Configuração desconhecida: ' + key);
     if (spec.list && !Array.isArray(input[key])) throw new Error('Valor inválido em ' + key + '.');
     const values = spec.list ? input[key].map(String) : [String(input[key])];
-    if (values.some(v => spec.values.indexOf(v) === -1) || (spec.required && !values.length)) {
+    if (values.some(v => (spec.pattern ? !spec.pattern.test(v) : spec.values.indexOf(v) === -1)) || (spec.required && !values.length)) {
       throw new Error('Valor inválido em ' + key + '.');
     }
     return [key, values.join(', ')];
@@ -629,11 +648,310 @@ function readAll_() {
     exercises: readExercises_(),
     groups: GROUPS,
     settings: readSettings_(),
+    automation: automationStatus_(),
     imports: rows_('imports').filter(r => r[0] !== '').reverse().slice(0, 20).map(r => ({
       date: dateCell_(r[0]), file: text_(r[1]), added: toNumber_(r[2]) || 0, updated: toNumber_(r[3]) || 0,
       same: toNumber_(r[4]) || 0, replaced: toNumber_(r[5]) || 0, url: text_(r[7]),
     })),
     sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl(),
+  };
+}
+
+// ───────────────────────────── Lembrete ─────────────────────────────
+
+const HOUR_MS = 3600000;
+const DAY_MS = 24 * HOUR_MS;
+const SEND_WINDOW = 4 * HOUR_MS;
+
+/** Hora local como número. Só serve para comparar com outros valores desta função ou de localMs_. */
+function localNow_(date) {
+  return localMs_(Utilities.formatDate(date || new Date(), timeZone_(), 'yyyy-MM-dd HH:mm'));
+}
+
+function localMs_(text) {
+  return text ? Date.parse(String(text).replace(' ', 'T') + ':00Z') : null;
+}
+
+function localText_(ms) {
+  return new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+}
+
+function reminderConfig_() {
+  const s = readSettings_();
+  return {
+    on: s.reminder !== 'off',
+    day: Number(s.reminderDay || 0),
+    hour: Number(s.reminderHour || 19),
+    repeat: s.reminderRepeat !== 'off',
+    email: s.email || '',
+    telegram: s.telegram === 'on',
+    siteUrl: s.siteUrl || '',
+  };
+}
+
+function lastImport_() {
+  const dates = rows_('imports').map(r => localMs_(dateCell_(r[0]))).filter(v => v);
+  return dates.length ? Math.max.apply(null, dates) : null;
+}
+
+/**
+ * Qual lembrete cabe agora, ou null. O segundo sai 24 horas depois do primeiro.
+ * Uma importação vale para a semana se foi feita até 5 dias antes do lembrete, ou depois dele. Assim, quem importa
+ * só no dia do segundo lembrete ainda recebe o da semana seguinte.
+ */
+function dueReminder_(cfg, now, lastImport) {
+  if (!cfg.on) return null;
+  const d = new Date(now);
+  let slot = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), cfg.hour) - ((d.getUTCDay() - cfg.day + 7) % 7) * DAY_MS;
+  if (slot > now) slot -= 7 * DAY_MS;
+  if (lastImport !== null && lastImport >= slot - 5 * DAY_MS) return null;
+  const age = now - slot;
+  if (age < SEND_WINDOW) return { id: localText_(slot) + ' #1', second: false };
+  if (cfg.repeat && age >= DAY_MS && age < DAY_MS + SEND_WINDOW) return { id: localText_(slot) + ' #2', second: true };
+  return null;
+}
+
+/** Sem nenhum dado dos treinos: só a data da última importação. */
+function reminderText_(cfg, now, lastImport, second) {
+  const days = lastImport === null ? null : Math.floor(now / DAY_MS) - Math.floor(lastImport / DAY_MS);
+  return [
+    second ? 'Segundo lembrete: os treinos da semana ainda não foram importados.' : 'Hora de importar os treinos da semana!',
+    '',
+    days === null ? 'Ainda não há nenhuma importação.'
+      : 'Última importação: ' + (days === 0 ? 'hoje' : days === 1 ? 'ontem' : 'há ' + days + ' dias') + '.',
+    '',
+    '1. No Hevy: Perfil → Configurações → Exportar e importar dados → Exportar dados → treinos.',
+    '2. Abra ' + (cfg.siteUrl ? cfg.siteUrl + '/#/importar' : 'o site') + ' e envie o arquivo.',
+  ].join('\n');
+}
+
+function channels_(cfg) {
+  const out = [];
+  if (cfg.email) out.push({ key: 'EMAIL', name: 'E-mail', send: (subject, text) => MailApp.sendEmail(cfg.email, subject, text, { name: 'Treinos' }) });
+  if (cfg.telegram) {
+    out.push({
+      key: 'TELEGRAM', name: 'Telegram',
+      send: (subject, text) => {
+        const chat = prop_('TELEGRAM_CHAT_ID');
+        if (!chat) throw new Error('conecte o Telegram em Configurações.');
+        telegram_('sendMessage', { chat_id: chat, text: '🏋️ ' + text, link_preview_options: { is_disabled: true } });
+      },
+    });
+  }
+  return out;
+}
+
+/** Envia por todos os canais. Com `id`, não repete num canal que já recebeu. Um canal com erro não impede o outro. */
+function notify_(cfg, subject, text, id) {
+  return channels_(cfg).map(c => {
+    if (id && prop_('SENT_' + c.key) === id) return { name: c.name, ok: true, repeated: true };
+    try {
+      c.send(subject, text);
+      if (id) setProp_('SENT_' + c.key, id);
+      return { name: c.name, ok: true };
+    } catch (err) {
+      return { name: c.name, ok: false, error: String(err.message || err) };
+    }
+  });
+}
+
+function testReminder_() {
+  const cfg = reminderConfig_();
+  if (!channels_(cfg).length) throw new Error('Salve um e-mail ou ligue o Telegram antes de testar.');
+  return { results: notify_(cfg, 'Teste do lembrete de treinos', 'Teste: o lembrete está funcionando!\n\n' + reminderText_(cfg, localNow_(), lastImport_(), false)) };
+}
+
+// ───────────────────────────── Telegram ─────────────────────────────
+
+/** Chama um serviço externo sem deixar o token aparecer em mensagens de erro. */
+function fetchJson_(url, options, secret) {
+  let res;
+  try {
+    res = UrlFetchApp.fetch(url, Object.assign({ muteHttpExceptions: true }, options));
+  } catch (err) {
+    throw new Error(String(err.message || err).split(secret).join('***'));
+  }
+  let data = null;
+  try { data = JSON.parse(res.getContentText()); } catch (err) { /* resposta que não é JSON: vale o código HTTP */ }
+  return { status: res.getResponseCode(), data: data };
+}
+
+function telegram_(method, payload) {
+  const token = prop_('TELEGRAM_TOKEN');
+  if (!token) throw new Error('TELEGRAM_TOKEN não configurado nas Propriedades do script.');
+  const r = fetchJson_('https://api.telegram.org/bot' + token + '/' + method,
+    { method: 'post', contentType: 'application/json', payload: JSON.stringify(payload || {}) }, token);
+  if (r.data && r.data.ok) return r.data.result;
+  if (r.status === 401 || r.status === 404) throw new Error('o Telegram recusou o TELEGRAM_TOKEN. Confira o valor nas Propriedades do script.');
+  if (r.status === 403) throw new Error('o bot foi bloqueado na conversa. Desbloqueie e conecte de novo.');
+  throw new Error('o Telegram respondeu com erro ' + r.status + (r.data && r.data.description ? ': ' + r.data.description : '.'));
+}
+
+/** Passo 1: link que abre o bot com um código. Só quem abrir esse link é aceito, e não qualquer pessoa que ache o bot. */
+function telegramLink_() {
+  const bot = telegram_('getMe');
+  const code = Utilities.getUuid().replace(/-/g, '');
+  setProp_('TELEGRAM_CODE', code + ' ' + Date.now());
+  return { url: 'https://t.me/' + bot.username + '?start=' + code };
+}
+
+/** Passo 2: procura a mensagem com o código e guarda a conversa. */
+function telegramConfirm_() {
+  const parts = prop_('TELEGRAM_CODE').split(' ');
+  if (!parts[0] || Date.now() - Number(parts[1]) > HOUR_MS) throw new Error('O link venceu. Clique em Conectar Telegram de novo.');
+  const found = telegram_('getUpdates', { offset: -100, allowed_updates: ['message'] })
+    .map(u => u.message)
+    .filter(m => m && m.chat.type === 'private' && m.text === '/start ' + parts[0])[0];
+  if (!found) throw new Error('Ainda não recebi a mensagem. No Telegram, toque em Iniciar na conversa com o bot e confirme de novo.');
+  setProp_('TELEGRAM_CHAT_ID', String(found.chat.id));
+  setProp_('TELEGRAM_CODE', '');
+  const settings = saveSettings_({ telegram: 'on' }).settings;
+  return { settings: settings, automation: automationStatus_() };
+}
+
+// ───────────────────────────── Backup no GitHub ─────────────────────────────
+
+function csvText_(rows) {
+  return rows.map(r => r.map(v => {
+    const s = v === null || v === undefined ? '' : String(v);
+    return /[",;\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(',')).join('\n') + '\n';
+}
+
+/** Histórico no formato do Hevy: para restaurar, basta importar este arquivo no site. */
+function sessionsCsv_(sessions) {
+  const rows = [['title', 'start_time', 'end_time', 'description', 'exercise_title', 'superset_id', 'exercise_notes',
+    'set_index', 'set_type', 'weight_kg', 'reps', 'distance_km', 'duration_seconds', 'rpe']];
+  sessions.forEach(s => s.exercises.forEach(x => x.sets.forEach(set => rows.push([
+    s.title, s.start, s.end, s.description, x.name, x.superset, x.notes,
+    set.index, set.type, set.kg, set.reps, set.km, set.seconds, set.rpe,
+  ]))));
+  return csvText_(rows);
+}
+
+function backupFiles_(sessions) {
+  const cells = key => rows_(key).filter(r => r[0] !== '').map(r => r.map(v => (v instanceof Date ? dateCell_(v) : v)));
+  return {
+    'treinos.csv': sessionsCsv_(sessions),
+    'exercicios.csv': csvText_([TABS.exercises.header].concat(cells('exercises'))),
+    'importacoes.csv': csvText_([TABS.imports.header].concat(cells('imports'))),
+    'configuracoes.csv': csvText_([TABS.settings.header].concat(cells('settings').filter(r => r[0] !== 'email'))),
+  };
+}
+
+/** O mesmo código que o Git calcula para um arquivo: serve para não gravar o que não mudou. */
+function gitSha_(bytes) {
+  const head = Utilities.newBlob('blob ' + bytes.length + '\u0000').getBytes();
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_1, head.concat(bytes))
+    .map(b => ((b + 256) % 256).toString(16).padStart(2, '0')).join('');
+}
+
+function github_(method, path, payload) {
+  const token = prop_('GITHUB_TOKEN');
+  const repo = prop_('GITHUB_REPO').replace(/^https:\/\/github\.com\//, '').replace(/(\.git)?\/*$/, '');
+  if (!token || !repo) throw new Error('GITHUB_TOKEN e GITHUB_REPO precisam estar nas Propriedades do script.');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('GITHUB_REPO deve ser no formato usuario/repositorio.');
+  const options = { method: method, headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } };
+  if (payload) { options.contentType = 'application/json'; options.payload = JSON.stringify(payload); }
+  const r = fetchJson_('https://api.github.com/repos/' + repo + path, options, token);
+  if (r.status === 401) throw new Error('O GitHub recusou o GITHUB_TOKEN. Ele pode ter vencido: gere outro e troque nas Propriedades do script.');
+  if (r.status === 403) throw new Error('O GITHUB_TOKEN não tem permissão. Ele precisa de Contents: Read and write nesse repositório.');
+  return r;
+}
+
+function backup_() {
+  const lock = LockService.getScriptLock();
+  let files;
+  lock.waitLock(30000);
+  try {
+    const sessions = readSessions_();
+    if (!sessions.length) throw new Error('Ainda não há treinos para guardar.');
+    files = backupFiles_(sessions);
+  } finally {
+    lock.releaseLock();
+  }
+  const now = localText_(localNow_());
+  setProp_('BACKUP_TRY', now);
+  try {
+    const repo = github_('get', '');
+    if (repo.status !== 200) throw new Error('O repositório de GITHUB_REPO não foi encontrado, ou o token não tem acesso a ele.');
+    if (repo.data.private !== true) throw new Error('O repositório de backup é público. Torne-o privado: os treinos não serão enviados enquanto isso.');
+    let changed = 0;
+    Object.keys(files).forEach(name => {
+      const bytes = Utilities.newBlob(files[name]).getBytes();
+      const old = github_('get', '/contents/' + name);
+      if (old.status !== 200 && old.status !== 404) throw new Error('O GitHub respondeu com erro ' + old.status + ' ao ler ' + name + '.');
+      const sha = old.status === 200 ? old.data.sha : null;
+      if (sha === gitSha_(bytes)) return;
+      const body = { message: 'Backup de ' + now + ': ' + name, content: Utilities.base64Encode(bytes) };
+      if (sha) body.sha = sha;
+      const saved = github_('put', '/contents/' + name, body);
+      if (saved.status !== 200 && saved.status !== 201) throw new Error('O GitHub respondeu com erro ' + saved.status + ' ao gravar ' + name + '.');
+      changed++;
+    });
+    setProp_('BACKUP_OK', now);
+    setProp_('BACKUP_ERROR', '');
+    return { changed: changed, automation: automationStatus_() };
+  } catch (err) {
+    setProp_('BACKUP_ERROR', String(err.message || err));
+    throw err;
+  }
+}
+
+/** Uma vez por semana. Se falhar, tenta de novo no dia seguinte e avisa no máximo uma vez por semana. */
+function weeklyBackup_(cfg, now) {
+  if (!prop_('GITHUB_TOKEN') || !prop_('GITHUB_REPO')) return;
+  const since = name => { const at = localMs_(prop_(name)); return at === null ? Infinity : now - at; };
+  if (since('BACKUP_OK') < 7 * DAY_MS - HOUR_MS || since('BACKUP_TRY') < DAY_MS - HOUR_MS) return;
+  if (!rows_('sets').length) return;
+  try {
+    backup_();
+  } catch (err) {
+    if (since('BACKUP_WARNED') < 7 * DAY_MS) return;
+    const sent = notify_(cfg, 'O backup dos treinos falhou', 'O backup semanal dos treinos falhou.\n\n' + String(err.message || err));
+    if (sent.some(r => r.ok)) setProp_('BACKUP_WARNED', localText_(now));
+  }
+}
+
+// ───────────────────────────── Gatilho de hora em hora ─────────────────────────────
+
+/** Chamada pelo gatilho. O horário escolhido no site é conferido aqui, então mudá-lo não exige mexer no Google. */
+function rodarAutomacao() {
+  runAutomation_(localNow_());
+}
+
+function runAutomation_(now) {
+  setProp_('AUTOMATION_RUN', localText_(now));
+  const cfg = reminderConfig_();
+  const last = lastImport_();
+  const due = dueReminder_(cfg, now, last);
+  if (due) {
+    const failed = notify_(cfg, due.second ? 'Segundo lembrete: importe os treinos da semana' : 'Importe os treinos da semana',
+      reminderText_(cfg, now, last, due.second), due.id).filter(r => !r.ok);
+    setProp_('REMINDER_ERROR', failed.map(r => r.name + ': ' + r.error).join(' '));
+  }
+  weeklyBackup_(cfg, now);
+}
+
+function installTrigger_() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === 'rodarAutomacao')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('rodarAutomacao').timeBased().everyHours(1).create();
+  setProp_('AUTOMATION_RUN', localText_(localNow_()));
+}
+
+/** Situação para a tela de Configurações. Nunca inclui tokens nem o número da conversa. */
+function automationStatus_() {
+  const run = localMs_(prop_('AUTOMATION_RUN'));
+  return {
+    trigger: run === null ? 'missing' : localNow_() - run > 6 * HOUR_MS ? 'stopped' : 'ok',
+    telegramToken: !!prop_('TELEGRAM_TOKEN'),
+    telegramLinked: !!prop_('TELEGRAM_CHAT_ID'),
+    reminderError: prop_('REMINDER_ERROR'),
+    backupReady: !!prop_('GITHUB_TOKEN') && !!prop_('GITHUB_REPO'),
+    backupLast: prop_('BACKUP_OK') || null,
+    backupError: prop_('BACKUP_ERROR'),
   };
 }
 
@@ -661,19 +979,20 @@ function onOpen() {
     .addToUi();
 }
 
-/** Cria as abas e a pasta, pede as autorizações do Google e confere a senha. */
+/** Cria as abas, a pasta e o gatilho, pede as autorizações do Google e confere a senha. */
 function prepararETestar() {
   const ui = SpreadsheetApp.getUi();
   try {
     Object.keys(TABS).forEach(tab_);
     const folder = backupFolder_();
+    installTrigger_();
     const password = prop_('APP_PASSWORD');
     if (password.length < MIN_PASSWORD) {
       ui.alert('Falta a senha', 'As abas e a pasta estão prontas. Agora crie a propriedade APP_PASSWORD com pelo menos ' +
         MIN_PASSWORD + ' caracteres (Apps Script → Configurações do projeto → Propriedades do script).', ui.ButtonSet.OK);
       return;
     }
-    ui.alert('Tudo certo!', 'Abas criadas, senha configurada e pasta de backup pronta no Drive:\n' + folder.getUrl(), ui.ButtonSet.OK);
+    ui.alert('Tudo certo!', 'Abas criadas, senha configurada, verificação automática ligada e pasta de backup pronta no Drive:\n' + folder.getUrl(), ui.ButtonSet.OK);
   } catch (err) {
     ui.alert('Algo falhou', String(err.message || err), ui.ButtonSet.OK);
   }

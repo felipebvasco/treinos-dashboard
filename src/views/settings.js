@@ -1,6 +1,7 @@
 import { isDemo, saveSettings } from '../api.js';
 import { h, toast } from '../dom.js';
 import { EQUIPMENT, GOALS, LIMITS, preferences } from '../goals.js';
+import { automationCards } from './automation.js';
 import { groupForm, ungrouped } from './groups.js';
 
 const THEMES = [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']];
@@ -56,6 +57,7 @@ export function settingsView(ctx) {
     pending.length ? h('section', { class: 'card' }, h('h2', {}, 'Exercícios sem grupo muscular'),
       h('p', { class: 'sub' }, 'Escolha uma vez; o site lembra nas próximas importações.'), groupForm(ctx, pending)) : '',
     h('section', { class: 'card stack' }, h('div', {}, h('h2', {}, 'Objetivo'), h('p', { class: 'sub' }, 'Define as metas, os insights e as sugestões.')), goalForm(ctx)),
+    isDemo ? '' : automationCards(ctx),
     h('section', { class: 'card' }, h('h2', {}, 'Aparência'),
       h('div', { class: 'segmented', role: 'group', 'aria-label': 'Tema' }, THEMES.map(([value, label]) =>
         h('button', { type: 'button', 'aria-pressed': String(value === theme), onclick: () => setTheme(value) }, label)))),
