@@ -1,0 +1,118 @@
+# 🏋️ Treinos Dashboard
+
+[English](README.md) · **Português**
+
+Um painel pessoal para acompanhar treinos de musculação. Você envia o CSV exportado pelo app
+[Hevy](https://www.hevyapp.com/), e ele mantém o histórico inteiro na **sua própria planilha do Google**, sem
+duplicatas, e mostra como os treinos estão indo.
+
+Não custa nada: site estático na Vercel, Google Apps Script como API e Google Sheets como banco de dados.
+
+![Tela de visão geral com dados fictícios](docs/guia/img/visao-geral.png)
+
+> Este repositório é público e tem só código e dados fictícios. Os treinos reais ficam na conta Google do dono, e o
+> `.gitignore` bloqueia `*.csv` e `*.xlsx`.
+
+## Funcionalidades
+
+- **Visão geral**: treinos, volume, séries, frequência semanal, duração média e sequência, nas últimas 4 semanas,
+  12 semanas, 6 meses ou em todo o histórico, com comparação com o período anterior quando há dados suficientes.
+- **Gráficos**: volume, séries, treinos ou duração por semana; séries por grupo muscular; calendário de treinos.
+- **Histórico**: todos os treinos, com busca por treino ou exercício, carga, repetições, RPE e tipo de série.
+- **Importação com prévia**: veja o que é novo, atualizado ou já existente antes de gravar.
+- **Grupos musculares**: exercícios comuns já vêm classificados; os novos você classifica uma vez.
+- **Privado**: a leitura também exige a senha, não só a gravação.
+- **Tema claro e escuro**, pensado primeiro para o celular e instalável na tela inicial.
+- **Modo demo** com treinos fictícios quando não há API configurada.
+
+## Como funciona
+
+```
+Celular / PC ──▶ Site estático (Vercel) ──senha──▶ Google Apps Script ◀──▶ Google Sheets
+                 Vite + JS puro + Chart.js             (Code.gs)       ──▶ Google Drive (CSVs originais)
+```
+
+### Regras do merge
+
+Um treino é identificado pela **data e hora de início**. Assim, dois treinos no mesmo dia são mantidos.
+
+| Situação | Resultado |
+|---|---|
+| Início que não está no histórico | O treino é acrescentado |
+| Mesmo início, conteúdo diferente | A versão do CSV substitui o treino inteiro |
+| Mesmo início, mesmo conteúdo | Nada muda |
+| Treino que está no histórico, mas não no CSV | É mantido |
+| Treino novo parecido com outro do mesmo dia que sumiu do CSV | A prévia pergunta se você mudou o horário, e só substitui o antigo se você marcar |
+
+O CSV original é salvo no Drive **antes** de mexer na planilha. Se isso falhar, nada é gravado.
+Se alguma linha não puder ser lida, a importação inteira para com uma mensagem, em vez de importar pela metade.
+
+### Métricas
+
+- **Volume** = carga × repetições, somando todas as séries menos as de aquecimento. A carga é a registrada no Hevy.
+- **Semanas** vão de segunda a domingo.
+- **Frequência** usa os dias já passados, para a semana atual incompleta não baixar a média.
+- **Período anterior** é comparado até o mesmo ponto no tempo.
+
+## Configuração
+
+Você precisa de contas no Google, no GitHub e na Vercel, todas gratuitas. O passo a passo completo está no
+**[guia de setup](docs/guia/GUIA-DE-SETUP.md)** ([PDF](docs/guia/Guia-de-setup.pdf)). Em resumo:
+
+1. Crie uma planilha em branco, abra **Extensões → Apps Script** e cole [`apps-script/Code.gs`](apps-script/Code.gs).
+2. Em **Configurações do projeto → Propriedades do script**, adicione `APP_PASSWORD` com pelo menos 10 caracteres.
+3. Recarregue a planilha e rode **🏋️ Treinos → Preparar e testar**. Aceite as permissões do Google. Isso cria as
+   abas e a pasta de backup.
+4. **Implantar → Nova implantação → App da Web**, executar como **Eu**, acesso para **Qualquer pessoa**. Copie a URL
+   que termina em `/exec`. Qualquer um alcança a URL, mas toda requisição exige a senha.
+5. Importe este repositório na Vercel, crie a variável `VITE_API_URL` com essa URL e publique.
+6. Abra o site, entre com a senha e importe o CSV.
+
+Depois de mudar o `Code.gs`, use **Implantar → Gerenciar implantações → Editar → Nova versão** para manter a mesma URL.
+
+## Desenvolvimento
+
+Requer Node 22 ou mais novo.
+
+```bash
+npm install
+npm run dev       # modo demo se o .env não tiver VITE_API_URL
+npm test          # testes, inclusive do Code.gs com os serviços do Google simulados
+npm run build
+```
+
+Para testar o fluxo completo sem o Google, rode o `Code.gs` de verdade numa API local simulada, em memória:
+
+```bash
+node scripts/fake-api.js                              # senha: senha-de-teste
+VITE_API_URL=http://localhost:8787 npm run dev        # em outro terminal
+```
+
+```
+apps-script/Code.gs   API: senha, leitura do CSV, merge, Sheets e Drive
+src/api.js            requisições, senha salva e cache local
+src/stats.js          métricas (funções puras)
+src/chart.js          gráfico semanal
+src/demo.js           treinos fictícios
+src/views/            visão geral, histórico, importar, configurações
+tests/                testes e os serviços do Google simulados
+docs/                 um arquivo por entrega, mais o guia de setup
+```
+
+## Privacidade e segurança
+
+- A API nunca devolve treinos sem a senha, que é conferida dentro do Apps Script.
+- "Lembrar neste aparelho" guarda a senha e uma cópia dos treinos naquele navegador. Use só nos seus aparelhos;
+  **Sair deste aparelho** apaga as duas. Sem isso, a senha dura até fechar a aba.
+- Textos do CSV nunca são tratados como HTML pelo site nem como fórmula pela planilha.
+- Não há limite de tentativas de senha além de um atraso de um segundo. Use uma senha longa, que não seja de outro lugar.
+
+## Próximas etapas
+
+1. ✅ Base: importação, merge, senha, visão geral, histórico, modo demo, cópia dos CSVs no Drive
+2. Análise: evolução por exercício, 1RM estimado, recordes, objetivos escolhíveis, insights e sugestões de exercícios
+3. Automação: lembrete semanal configurável por e-mail e Telegram, backup semanal num repositório privado do GitHub
+4. Extras: cardio, peso e medidas corporais
+5. Opcional: análise com IA
+
+Cada entrega é um pull request com um arquivo em [`docs/`](docs/).
