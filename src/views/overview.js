@@ -3,6 +3,10 @@ import { dateFull, dateShort, minutes, monthTiny, num, num1, plural, volume } fr
 import { addDays, dayKey, inRange, NO_GROUP, periodStart, perWeek, previousTotals, setsByGroup, streak, totals, weekly, weekStart } from '../stats.js';
 import { weeklyChart } from '../chart.js';
 import { ungrouped } from './groups.js';
+import { analyze, condense } from '../insights.js';
+import { preferences } from '../goals.js';
+import { latestRecords } from '../progress.js';
+import { insightItem, recordList, segmented, table } from '../ui.js';
 
 const PERIODS = [[4, '4 sem.'], [12, '12 sem.'], [26, '6 meses'], [0, 'Tudo']];
 const METRICS = {
@@ -19,18 +23,6 @@ export function skeletonView() {
     h('div', { class: 'skeleton', style: { height: '32px', width: '180px' } }),
     h('div', { class: 'kpis' }, [1, 2, 3, 4].map(() => h('div', { class: 'skeleton', style: { height: '104px' } }))),
     h('div', { class: 'skeleton', style: { height: '300px' } }));
-}
-
-function segmented(label, options, current, onpick) {
-  return h('div', { class: 'segmented', role: 'group', 'aria-label': label }, options.map(([value, text]) =>
-    h('button', { type: 'button', 'aria-pressed': String(value === current), onclick: () => onpick(value) }, text)));
-}
-
-function table(head, rows) {
-  return h('details', { class: 'table-view' }, h('summary', {}, 'Ver como tabela'),
-    h('div', { class: 'table-scroll' }, h('table', {},
-      h('thead', {}, h('tr', {}, head.map(c => h('th', { scope: 'col' }, c)))),
-      h('tbody', {}, rows.map(r => h('tr', {}, r.map(c => h('td', {}, c))))))));
 }
 
 function kpi(label, value, now, before, note) {
@@ -95,6 +87,14 @@ function muscles(sessions, exercises, weeks) {
     table(['Grupo', 'Séries', 'Por semana'], groups.map(g => [g.group, num(g.sets), num1(g.sets / weeks)])));
 }
 
+function weekGoal(done, days) {
+  return h('section', { class: 'card goal' },
+    h('div', { class: 'card-head' }, h('div', {}, h('h2', {}, 'Meta da semana'),
+      h('p', { class: 'sub' }, done >= days ? 'Meta cumprida' : `${done === days - 1 ? 'Falta' : 'Faltam'} ${plural(days - done, 'treino', 'treinos')} até domingo`)),
+    h('strong', { class: 'kpi-value' }, `${done} de ${days}`)),
+    h('div', { class: 'steps', 'aria-hidden': 'true' }, Array.from({ length: days }, (_, i) => h('span', { class: i < done ? 'on' : '' }))));
+}
+
 export function overviewView(ctx) {
   const { data } = ctx;
   const now = new Date();
@@ -104,6 +104,8 @@ export function overviewView(ctx) {
       h('a', { class: 'btn btn-primary', href: '#/importar' }, 'Importar CSV')) };
   }
 
+  const prefs = preferences(data.settings);
+  const { insights, records } = analyze(data, prefs, now);
   let chart;
   const el = h('div', { class: 'stack' });
   const chartBox = h('section', { class: 'card' });
@@ -132,6 +134,7 @@ export function overviewView(ctx) {
     const week = weeks.at(-1);
     const pending = ungrouped(data);
     const run = streak(data.sessions, now);
+    const periodRecords = latestRecords(records.filter(r => r.date >= from));
 
     el.replaceChildren(
       h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Visão geral'),
@@ -140,6 +143,7 @@ export function overviewView(ctx) {
       segmented('Período', PERIODS, period, p => { period = p; draw(); })),
       pending.length ? h('a', { class: 'notice notice-link', href: '#/config' },
         `${plural(pending.length, 'exercício está', 'exercícios estão')} sem grupo muscular. Classificar`) : '',
+      weekGoal(week.workouts, prefs.days),
       h('div', { class: 'kpis' },
         kpi('Treinos', num(t.workouts), t.workouts, before?.workouts, 'no período'),
         kpi('Volume', volume(t.volume), t.volume, before?.volume, `${volume(t.volume / Math.max(1, t.workouts))} por treino`),
@@ -148,6 +152,11 @@ export function overviewView(ctx) {
         kpi('Duração média', minutes(t.minutes), 0, 0, 'por treino'),
         kpi('Sequência', plural(run, 'semana', 'semanas'), 0, 0, 'seguidas treinando')),
       chartBox,
+      h('div', { class: 'two' },
+        h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, 'Insights'), h('a', { class: 'sub', href: '#/insights' }, 'Ver todos')),
+          insights.length ? h('ul', { class: 'insights' }, condense(insights).slice(0, 3).map(insightItem)) : h('p', { class: 'sub' }, 'Aparecem conforme o histórico cresce.')),
+        h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('div', {}, h('h2', {}, 'Recordes'), h('p', { class: 'sub' }, 'No período, o mais recente de cada exercício')), h('a', { class: 'sub', href: '#/exercicios' }, 'Ver exercícios')),
+          periodRecords.length ? recordList(periodRecords.slice(0, 5)) : h('p', { class: 'sub' }, 'Nenhum recorde neste período.'))),
       h('div', { class: 'two' }, muscles(sessions, data.exercises, weeks.length), calendar(sessions, from, now)));
     drawChart(weeks);
     const scroller = el.querySelector('.cal-scroll');

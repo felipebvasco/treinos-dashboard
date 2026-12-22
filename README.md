@@ -9,6 +9,8 @@ It costs nothing to run: a static site on Vercel, Google Apps Script as the API 
 
 ![Overview screen with fictional demo data](docs/guia/img/visao-geral.png)
 
+![Insights screen with fictional demo data](docs/guia/img/insights.png)
+
 > This repository is public and holds only code and fictional data. Real workouts live in the owner's Google
 > account, and `.gitignore` blocks `*.csv` and `*.xlsx`.
 
@@ -19,6 +21,12 @@ It costs nothing to run: a static site on Vercel, Google Apps Script as the API 
 - **Charts**: weekly volume, sets, workouts or duration; sets per muscle group; a training calendar.
 - **History**: every workout, searchable by workout or exercise name, with load, reps, RPE and set type.
 - **Import with preview**: see what is new, updated or already stored before anything is written.
+- **Exercises**: progress of every exercise (estimated 1RM, load, volume, reps), best marks and records.
+- **Goals**: choose hypertrophy, strength, weight loss or conditioning, days per week, available equipment and joints
+  to spare. Targets and suggestions follow your choice, and the weekly goal shows on the overview.
+- **Insights**: when to add load, stalled exercises, muscle groups below target, imbalances and frequency, each with
+  the numbers behind it.
+- **Exercise suggestions** for what is missing in your training, filtered by your equipment and limitations.
 - **Muscle groups**: common exercises come classified; you classify new ones once and it is remembered.
 - **Private**: reading also requires the password, not only writing.
 - **Light and dark themes**, mobile first, installable on the phone's home screen.
@@ -54,6 +62,37 @@ If any row cannot be read, the whole import stops with a message instead of impo
 - **Weeks** run from Monday to Sunday.
 - **Frequency** uses the days elapsed, so the unfinished current week does not lower the average.
 - **Previous period** is compared up to the same point in time.
+- **Estimated 1RM** uses the Epley formula, load × (1 + reps / 30), only for sets of up to 12 reps.
+- **Record**: beating your own best load, estimated 1RM or reps (with no load, or at the top load in sets above 12 reps).
+  The first time is the starting point.
+
+### Insight rules
+
+Everything is computed by fixed rules in [`src/insights.js`](src/insights.js), with no AI and no cost.
+
+| Insight | Condition |
+|---|---|
+| Add load | In the last workout, 2 or more sets at the top load, all at or above the top of the goal's rep range; or all within it at RPE 7 or less, without having lowered the load |
+| Load too high for the goal | Same, with all sets below the bottom of the range |
+| Stalled or dropping | 5 or more workouts of the exercise over 4 weeks, with no new best in the last 3: not in load, estimated 1RM or reps at the top load. "Dropping" when the mark falls more than 5% |
+| Few sets / many sets | Weekly average below the target, or direct sets more than 20% above it |
+| Imbalance | Chest vs. back, or quadriceps vs. hamstrings, with twice the direct sets or more |
+| Frequency | Weekly average at or above the goal, or at least 0.5 below it. Also warns after 7 days without training, and after 14 pauses the other advice, averages and suggestions |
+
+Load and stall advice covers exercises done in the last 28 days and does not apply to assisted ones, where the load is
+the help. RPE is used when present but never required.
+
+Weekly averages use up to 4 complete weeks and need at least 2. Muscles that assist in an exercise count half a set.
+
+| Goal | Reps per set | Weekly sets, large groups |
+|---|---|---|
+| Hypertrophy | 6 to 12 | 10 to 20 |
+| Strength | 3 to 6 | 8 to 15 |
+| Weight loss | 8 to 15 | 8 to 15 |
+| Conditioning | 12 to 20 | 6 to 12 |
+
+Biceps, triceps, calves, abs and glutes use 60% of these sets. These are common starting points, not rules, and this
+project does not replace professional advice.
 
 ## Setup
 
@@ -93,9 +132,14 @@ VITE_API_URL=http://localhost:8787 npm run dev        # in another terminal
 apps-script/Code.gs   API: password, CSV parsing, merge, Sheets and Drive
 src/api.js            requests, saved password and local cache
 src/stats.js          metrics (pure functions)
-src/chart.js          weekly chart
+src/progress.js       progress and records per exercise
+src/insights.js       insight and suggestion rules
+src/goals.js          goals, targets and preferences
+src/catalog.js        known movements and exercises to suggest
+src/chart.js          charts
+src/ui.js             shared interface pieces
 src/demo.js           fictional workouts
-src/views/            overview, history, import, settings
+src/views/            overview, exercises, insights, history, import, settings
 tests/                tests and the simulated Google services
 docs/                 one file per delivery, plus the setup guide
 ```
@@ -111,7 +155,7 @@ docs/                 one file per delivery, plus the setup guide
 ## Roadmap
 
 1. ✅ Foundation: import, merge, password, overview, history, demo mode, CSV copies on Drive
-2. Analysis: progress per exercise, estimated 1RM, records, selectable goals, insights and exercise suggestions
+2. ✅ Analysis: progress per exercise, estimated 1RM, records, selectable goals, insights and exercise suggestions
 3. Automation: configurable weekly reminder by email and Telegram, weekly backup to a private GitHub repository
 4. Extras: cardio, body weight and measurements
 5. Optional: AI analysis

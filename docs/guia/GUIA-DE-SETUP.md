@@ -50,13 +50,14 @@ Não crie abas nem colunas: o script faz isso na Parte 3. Mantenha a planilha **
 
 **Por que essas permissões?** O script grava os treinos nesta planilha e guarda uma cópia de cada CSV no seu Drive.
 
-Agora a planilha tem três abas:
+Agora a planilha tem quatro abas:
 
 | Aba | O que guarda |
 |---|---|
 | **Séries** | uma linha por série: início, treino, exercício, carga, repetições, RPE… |
 | **Exercícios** | o grupo muscular e o equipamento de cada exercício |
 | **Importações** | o registro de cada CSV enviado, com o link do arquivo original |
+| **Configurações** | o objetivo e as preferências que você escolhe no site |
 
 > **Não mude os cabeçalhos nem a ordem das colunas.** Se isso acontecer, o site avisa e não grava nada.
 > A aba "Página1" pode ser apagada.
@@ -108,7 +109,20 @@ Agora a planilha tem três abas:
 
 ![Histórico com dados fictícios](img/historico.png)
 
-## Parte 7: Colocar na tela inicial do celular
+## Parte 7: Escolher o objetivo
+
+No site, abra **Configurações** (no celular, **Ajustes**) e preencha o cartão **Objetivo**:
+
+1. Escolha hipertrofia, força, emagrecimento ou condicionamento.
+2. Diga quantos treinos quer fazer por semana.
+3. Desmarque os equipamentos que você não tem.
+4. Marque as articulações que prefere poupar. Os exercícios que exigem mais delas não serão sugeridos.
+5. Clique em **Salvar objetivo**.
+
+Sem essa escolha, o site usa hipertrofia, 4 treinos por semana e todos os equipamentos. Os **Insights** sobre metas
+semanais aparecem com 2 semanas completas de histórico, e os de estagnação, com 5 treinos do mesmo exercício ao longo de 4 semanas.
+
+## Parte 8: Colocar na tela inicial do celular
 
 - **Android (Chrome):** menu **⋮ → Adicionar à tela inicial** (ou **Instalar app**).
 - **iPhone (Safari):** botão **Compartilhar → Adicionar à Tela de Início**.
@@ -151,5 +165,6 @@ Não use "Nova implantação": isso criaria outra URL, e o site continuaria na a
 | **Data não reconhecida** | O arquivo foi salvo no Excel. Exporte de novo no Hevy. |
 | **O cabeçalho da aba foi alterado** | Deixe o cabeçalho como a mensagem mostra, ou use o histórico de versões. |
 | O menu **🏋️ Treinos** não aparece | Recarregue a planilha e confira se o código foi colado e salvo. |
+| **O Apps Script está na versão antiga** | Siga a seção "Atualizar o script no futuro", acima. |
 | Mudei o script e nada mudou | Publique uma **Nova versão** (seção anterior). |
 | Esqueci a senha | Troque `APP_PASSWORD` nas Propriedades do script. Vale na hora, sem nova implantação. |

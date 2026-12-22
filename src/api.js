@@ -71,6 +71,21 @@ export async function importCsv(csv, fileName, replace) {
   return { result, data };
 }
 
+export async function saveSettings(settings, data) {
+  let saved = settings;
+  if (!isDemo) {
+    try {
+      saved = (await post('settings', { settings })).settings;
+    } catch (err) {
+      if (err.message !== 'Ação desconhecida.') throw err;
+      throw new Error('O Apps Script está na versão antiga. Cole o Code.gs novo e publique uma nova versão (está no guia).');
+    }
+  }
+  const next = { ...data, settings: saved };
+  setCached(next);
+  return next;
+}
+
 export async function classify(items, data) {
   const exercises = isDemo
     ? { ...data.exercises, ...Object.fromEntries(items.map(i => [i.name, { ...data.exercises[i.name], group: i.group }])) }
