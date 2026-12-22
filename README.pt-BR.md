@@ -23,6 +23,11 @@ Não custa nada: site estático na Vercel, Google Apps Script como API e Google 
 - **Histórico**: todos os treinos, com busca por treino ou exercício, carga, repetições, RPE e tipo de série.
 - **Importação com prévia**: veja o que é novo, atualizado ou já existente antes de gravar.
 - **Exercícios** em cartões separados por grupo muscular, com carga atual e tendência. Dentro de cada um, a evolução de cada exercício (1RM estimado, carga, volume, repetições), melhores marcas e recordes.
+- **Treinos planejados**: já vêm montados a partir do seu histórico (push, pull, pernas…). Edite, duplique, apague ou crie
+  outros, com séries, repetições, descanso e observações. Cada exercício mostra o que você fez na última vez.
+- **Banco com mais de 300 exercícios em português**, com busca por nome (também em inglês), músculo ou equipamento, e criação dos
+  que faltarem, com aviso quando já existe um parecido.
+- **Desenho do músculo trabalhado** em cada exercício e em cada treino, feito para este projeto.
 - **Recordes por número de repetições**: a maior carga em cada quantidade de repetições, além da melhor série em volume.
 - **Relatório mensal**: treinos, volume, séries, repetições, tempo, recordes e distribuição muscular, comparados com o mês
   anterior.
@@ -154,10 +159,13 @@ src/calculators.js    1RM, anilhas e aquecimento
 src/insights.js       regras dos insights e das sugestões
 src/goals.js          objetivos, metas e preferências
 src/catalog.js        movimentos conhecidos e exercícios para sugerir
+src/library.js        banco de exercícios, busca e nomes parecidos
+src/workouts.js       treinos planejados e os deduzidos do histórico
+src/body.js           desenho dos músculos
 src/chart.js          gráficos
 src/ui.js             peças de tela compartilhadas
 src/demo.js           treinos fictícios
-src/views/            visão geral, exercícios, insights, histórico, relatório, calculadoras, importar, configurações, lembrete e
+src/views/            visão geral, exercícios, treinos, escolha e criação de exercícios, insights, histórico, relatório, calculadoras, importar, configurações, lembrete e
                       backup, distribuição muscular
 tests/                testes e os serviços do Google simulados
 docs/                 um arquivo por entrega, mais o guia de setup
@@ -185,9 +193,15 @@ docs/                 um arquivo por entrega, mais o guia de setup
      mensal
 5. Do acompanhamento ao registro, para um dia dispensar o Hevy:
    - ✅ 5a: exercícios em cartões por grupo muscular
-   - 5b: banco de exercícios, criação de exercícios e montagem de treinos
+   - ✅ 5b: banco de exercícios, criação de exercícios, montagem de treinos e desenho dos músculos
+   - Fotos próprias nos exercícios, guardadas no Drive
    - 5c: começar treino, com cronômetro, notas, RPE, cardio e uso sem internet
    - 5d: perfil, peso, medidas, calorias e envio ao Apple Saúde
 6. Opcional: análise com IA
+
+## Créditos
+
+O banco de exercícios foi selecionado e traduzido do [free-exercise-db](https://github.com/yuhonas/free-exercise-db), cujos
+dados são de domínio público. As fotos de lá não são usadas, porque a origem delas não é garantida.
 
 Cada entrega é um pull request com um arquivo em [`docs/`](docs/).

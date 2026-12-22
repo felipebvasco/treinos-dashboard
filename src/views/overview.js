@@ -119,6 +119,7 @@ export function overviewView(ctx) {
         h('p', { class: 'sub' }, week.workouts ? `${plural(week.workouts, 'treino', 'treinos')} nesta semana` : 'Nenhum treino nesta semana ainda',
           ` · último: ${last.title}, ${dateShort(last.date)}. `, h('a', { href: '#/relatorio' }, 'Relatório do mês'))),
       segmented('Período', PERIODS, period, p => { period = p; draw(); })),
+      h('a', { class: 'btn only-mobile', href: '#/importar' }, icon('upload'), 'Importar CSV do Hevy'),
       pending.length ? h('a', { class: 'notice notice-link', href: '#/config' },
         `${plural(pending.length, 'exercício está', 'exercícios estão')} sem grupo muscular. Classificar`) : '',
       weekGoal(week.workouts, prefs.days),

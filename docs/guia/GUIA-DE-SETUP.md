@@ -51,12 +51,13 @@ Não crie abas nem colunas: o script faz isso na Parte 3. Mantenha a planilha **
 **Por que essas permissões?** O script grava os treinos nesta planilha, guarda uma cópia de cada CSV no seu Drive, envia
 o lembrete por e-mail em seu nome, fala com o Telegram e o GitHub e roda sozinho de hora em hora para conferir o horário.
 
-Agora a planilha tem quatro abas:
+Agora a planilha tem cinco abas:
 
 | Aba | O que guarda |
 |---|---|
 | **Séries** | uma linha por série: início, treino, exercício, carga, repetições, RPE… |
-| **Exercícios** | o grupo muscular e o equipamento de cada exercício |
+| **Exercícios** | o grupo muscular, o equipamento e o tipo de cada exercício |
+| **Treinos planejados** | os treinos que você monta no site, uma linha por exercício |
 | **Importações** | o registro de cada CSV enviado, com o link do arquivo original |
 | **Configurações** | o objetivo, as preferências e o lembrete que você escolhe no site |
 
@@ -108,7 +109,7 @@ Agora a planilha tem quatro abas:
 1. No Hevy: **Perfil → Configurações → Exportar e importar dados → Exportar dados** e escolha **treinos**.
 2. Guarde o arquivo no celular ou envie para o computador. **Não abra e salve no Excel**: ele muda o formato das datas.
 3. Abra o site, digite a senha e, se o aparelho for seu, marque **Lembrar neste aparelho**.
-4. Vá em **Importar** e escolha o arquivo.
+4. Vá em **Importar** e escolha o arquivo. No celular, o botão **Importar CSV** fica no **Início** e em **Ajustes**.
 5. Confira a prévia, com treinos novos, atualizados e já existentes, e clique em **Importar**.
 6. Se algum exercício estiver sem grupo muscular, clique em **Classificar exercícios** e escolha o grupo.
 
@@ -199,12 +200,23 @@ existe não é duplicado.
 - **Apagar um treino:** apague no Hevy **e** apague as linhas dele na aba **Séries**. O merge nunca apaga sozinho um
   treino que falta no CSV.
 
+### Montar treinos
+
+A aba **Treinos** já mostra os treinos do seu histórico, com o que você fez na última vez. Eles vão para a planilha quando
+você salvar uma mudança ou criar um treino.
+
+- **Novo treino** ou **Editar → + Adicionar exercícios** abre o banco de exercícios. Busque por nome, músculo ou equipamento.
+- Se não encontrar, use **Criar exercício**. Enquanto usar o Hevy também, dê **o mesmo nome** que aparece lá, para o histórico
+  não se dividir em dois.
+- Mudar um treino planejado não altera o que você já fez.
+
 ## Backup e recuperação
 
 - **CSVs originais:** pasta **Treinos Dashboard - CSVs originais**, no seu Drive.
 - **Repositório de backup:** `treinos.csv` tem o histórico completo. Para restaurar, importe esse arquivo no site. Os
   grupos musculares e as preferências estão em `exercicios.csv` e `configuracoes.csv`: copie as linhas para as abas
-  **Exercícios** e **Configurações**, sem mudar o cabeçalho. As versões antigas ficam em **History**, no GitHub.
+  **Exercícios** e **Configurações**, sem mudar o cabeçalho. Os treinos montados estão em `treinos-planejados.csv`, para a aba
+  **Treinos planejados**. As versões antigas ficam em **History**, no GitHub.
 - **Versões da planilha:** **Arquivo → Histórico de versões → Ver histórico de versões**.
 - **Refazer tudo do zero:** apague as linhas da aba **Séries**, menos o cabeçalho, e importe pelo site o CSV mais
   recente. Se ele não tiver o histórico completo, importe todos, do mais antigo para o mais novo.

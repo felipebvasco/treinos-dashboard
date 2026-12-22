@@ -6,6 +6,8 @@
  *     preview   analisa um CSV do Hevy e diz o que mudaria, sem gravar nada
  *     import    guarda o CSV original no Drive e faz o merge na planilha
  *     classify  define o grupo muscular de exercícios
+ *     saveExercise, deleteExercise  cria, corrige ou apaga um exercício
+ *     saveWorkout, deleteWorkout    grava ou apaga um treino planejado
  *     settings  grava objetivo, preferências e lembrete
  *     testReminder, telegramLink, telegramConfirm, backup → botões da tela de Configurações
  * - doGet  → só confirma que a API está no ar (nunca devolve dados)
@@ -32,8 +34,14 @@ const TABS = {
   },
   exercises: {
     name: 'Exercícios',
-    header: ['Exercício', 'Grupo muscular', 'Equipamento'],
-    formats: ['@', '@', '@'],
+    header: ['Exercício', 'Grupo muscular', 'Equipamento', 'Tipo'],
+    formats: ['@', '@', '@', '@'],
+    before: 3, // colunas da versão anterior: as que faltam são criadas sozinhas
+  },
+  workouts: {
+    name: 'Treinos planejados',
+    header: ['Código', 'Treino', 'Ordem', 'Exercício', 'Séries', 'Repetições', 'Descanso (s)', 'Observações'],
+    formats: ['@', '@', '0', '@', '0', '@', '0', '@'],
   },
   imports: {
     name: 'Importações',
@@ -49,6 +57,10 @@ const TABS = {
 
 const GROUPS = ['Peito', 'Costas', 'Ombros', 'Bíceps', 'Tríceps', 'Antebraço', 'Trapézio', 'Abdômen', 'Lombar',
   'Quadríceps', 'Posterior de coxa', 'Glúteos', 'Adutores', 'Abdutores', 'Panturrilhas', 'Corpo inteiro', 'Cardio', 'Outros'];
+
+const EQUIPMENT = ['Barra', 'Halter', 'Máquina', 'Cabo', 'Peso corporal', 'Kettlebell', 'Elástico', 'Outro'];
+/** O que se anota em cada série: carga e repetições, repetições com carga opcional, tempo, ou tempo e distância. */
+const TYPES = ['carga', 'corpo', 'tempo', 'distancia'];
 
 /** Preferências aceitas. Listas ficam na planilha separadas por vírgula. */
 const SETTINGS = {
@@ -147,6 +159,10 @@ function doPost(e) {
       case 'preview': return json_(previewImport_(body));
       case 'import': return json_(importCsv_(body));
       case 'classify': return json_(classify_(body.items));
+      case 'saveExercise': return json_(saveExercise_(body.exercise, body.isNew === true));
+      case 'deleteExercise': return json_(deleteExercise_(body.name));
+      case 'saveWorkout': return json_(saveWorkout_(body.workout, body.seed));
+      case 'deleteWorkout': return json_(deleteWorkout_(body.id, body.seed));
       case 'settings': return json_(saveSettings_(body.settings));
       case 'testReminder': return json_(testReminder_());
       case 'telegramLink': return json_(telegramLink_());
@@ -485,6 +501,10 @@ function tab_(key) {
     spec.formats.forEach((f, i) => sheet.getRange(1, i + 1, sheet.getMaxRows(), 1).setNumberFormat(f));
     range.setNumberFormat('@').setValues([spec.header]).setFontWeight('bold');
     sheet.setFrozenRows(1);
+  } else if (spec.before && current.slice(0, spec.before).join('|') === spec.header.slice(0, spec.before).join('|') &&
+    sheet.getRange(1, spec.before + 1, sheet.getLastRow(), spec.header.length - spec.before).getValues().every(r => r.every(v => v === ''))) {
+    sheet.getRange(1, spec.before + 1, 1, spec.header.length - spec.before)
+      .setValues([spec.header.slice(spec.before)]).setFontWeight('bold');
   } else if (current.join('|') !== spec.header.join('|')) {
     throw new Error('O cabeçalho da aba "' + spec.name + '" foi alterado. Ele deve ser: ' + spec.header.join(', ') + '.');
   }
@@ -562,7 +582,8 @@ function readExercises_() {
   const map = Object.create(null);
   rows_('exercises').forEach(r => {
     const name = text_(r[0]);
-    if (name) map[name] = { group: text_(r[1]), equipment: text_(r[2]) };
+    const type = text_(r[3]);
+    if (name) map[name] = { group: text_(r[1]), equipment: text_(r[2]), type: TYPES.indexOf(type) === -1 ? '' : type };
   });
   return map;
 }
@@ -574,14 +595,184 @@ function addMissingExercises_(sessions) {
     if (known[x.name]) return;
     known[x.name] = true;
     const equipment = x.name.match(/\(([^()]+)\)\s*$/);
-    fresh.push([safe_(x.name), lookup_(x.name), equipment ? safe_(equipment[1]) : '']);
+    fresh.push([x.name, lookup_(x.name), equipment ? equipment[1] : '', '']);
   }));
+  appendExercises_(fresh);
+}
+
+function appendExercises_(fresh) {
   if (!fresh.length) return;
   const sheet = tab_('exercises');
   const first = sheet.getLastRow() + 1;
   const missing = first + fresh.length - 1 - sheet.getMaxRows();
   if (missing > 0) sheet.insertRowsAfter(sheet.getMaxRows(), missing);
-  sheet.getRange(first, 1, fresh.length, 3).setNumberFormat('@').setValues(fresh);
+  sheet.getRange(first, 1, fresh.length, 4).setNumberFormat('@').setValues(fresh.map(r => r.map(safe_)));
+}
+
+/** Para comparar nomes sem diferença de acento, maiúscula ou espaço. */
+function fold_(name) {
+  return String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function exerciseName_(value) {
+  const name = text_(value).replace(/\s+/g, ' ');
+  if (!name || name.length > 100) throw new Error('O nome do exercício precisa ter de 1 a 100 letras.');
+  return name;
+}
+
+function checkExercise_(input) {
+  const x = input || {};
+  const out = { name: exerciseName_(x.name), group: text_(x.group), equipment: text_(x.equipment), type: text_(x.type) };
+  if (out.group && GROUPS.indexOf(out.group) === -1) throw new Error('Grupo muscular inválido: ' + out.group);
+  if (out.type && TYPES.indexOf(out.type) === -1) throw new Error('Tipo de exercício inválido: ' + out.type);
+  return out;
+}
+
+function saveExercise_(input, isNew) {
+  const x = checkExercise_(input);
+  if (!x.group) throw new Error('Escolha o grupo muscular.');
+  if (!x.type) throw new Error('Escolha o que anotar em cada série.');
+  return locked_(() => {
+    const rows = rows_('exercises');
+    const names = rows.map(r => text_(r[0]));
+    const row = names.indexOf(x.name);
+    if (isNew) {
+      if (EQUIPMENT.indexOf(x.equipment) === -1) throw new Error('Equipamento inválido: ' + x.equipment);
+      const same = names.filter(n => fold_(n) === fold_(x.name))[0];
+      if (same) throw new Error('Esse exercício já existe: ' + same + '.');
+      appendExercises_([[x.name, x.group, x.equipment, x.type]]);
+    } else {
+      if (row === -1) throw new Error('Exercício não encontrado: ' + x.name);
+      // O Hevy pode ter trazido um equipamento fora da lista: ele pode ficar como está
+      if (EQUIPMENT.indexOf(x.equipment) === -1 && x.equipment !== text_(rows[row][2])) throw new Error('Equipamento inválido: ' + x.equipment);
+      tab_('exercises').getRange(row + 2, 2, 1, 3).setValues([[x.group, safe_(x.equipment), x.type]]);
+    }
+    return { exercises: readExercises_() };
+  });
+}
+
+function deleteExercise_(input) {
+  const name = text_(input);
+  return locked_(() => {
+    const row = rows_('exercises').map(r => text_(r[0])).indexOf(name);
+    if (row === -1) throw new Error('Exercício não encontrado: ' + name);
+    if (rows_('sets').some(r => text_(r[5]) === name)) throw new Error('Este exercício tem treinos no histórico e não pode ser apagado.');
+    const used = (readWorkouts_() || []).filter(w => w.exercises.some(x => x.name === name)).map(w => w.name);
+    if (used.length) throw new Error('Este exercício está em: ' + used.join(', ') + '. Tire-o de lá primeiro.');
+    tab_('exercises').deleteRow(row + 2);
+    return { exercises: readExercises_() };
+  });
+}
+
+function locked_(work) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const result = work();
+    SpreadsheetApp.flush();
+    return result;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ───────────────────────────── Treinos planejados ─────────────────────────────
+
+/** null enquanto nada foi gravado: o site então mostra os treinos deduzidos do histórico. */
+function readWorkouts_() {
+  const byId = {};
+  const list = [];
+  rows_('workouts').forEach(r => {
+    const name = text_(r[1]);
+    const id = text_(r[0]) || name;
+    if (!id || !text_(r[3])) return;
+    // Prefixo: um código só de números mudaria a ordem das chaves, e "__proto__" quebraria o objeto
+    const workout = byId['#' + id] || (byId['#' + id] = { id: id, name: name || 'Treino', exercises: [] });
+    if (list.indexOf(workout) === -1) list.push(workout);
+    workout.exercises.push({ order: toNumber_(r[2]) || 0, name: text_(r[3]), sets: toNumber_(r[4]) || 1, reps: text_(r[5]), rest: toNumber_(r[6]) || 0, notes: text_(r[7]) });
+  });
+  if (!list.length && !prop_('WORKOUTS_SAVED')) return null;
+  list.forEach(w => {
+    w.exercises.sort((a, b) => a.order - b.order);
+    w.exercises.forEach(x => { delete x.order; });
+  });
+  return list;
+}
+
+function checkWorkout_(input) {
+  const w = input || {};
+  const whole = (v, min, max, label) => {
+    const n = Number(v);
+    if (!(Math.floor(n) === n && n >= min && n <= max)) throw new Error(label + ' deve ser um número de ' + min + ' a ' + max + '.');
+    return n;
+  };
+  const id = text_(w.id);
+  const name = text_(w.name).replace(/\s+/g, ' ');
+  if (!id || id.length > 100) throw new Error('Treino sem código.');
+  if (!name || name.length > 60) throw new Error('O nome do treino precisa ter de 1 a 60 letras.');
+  if (!Array.isArray(w.exercises) || !w.exercises.length) throw new Error('Adicione pelo menos um exercício.');
+  if (w.exercises.length > 40) throw new Error('O treino pode ter até 40 exercícios.');
+  return {
+    id: id,
+    name: name,
+    exercises: w.exercises.map(x => ({
+      info: checkExercise_(x),
+      name: exerciseName_(x.name),
+      sets: whole(x.sets, 1, 20, 'Séries'),
+      reps: text_(x.reps).slice(0, 20),
+      rest: whole(x.rest || 0, 0, 900, 'Descanso'),
+      notes: text_(x.notes).slice(0, 500),
+    })),
+  };
+}
+
+function writeWorkouts_(list) {
+  const values = [];
+  list.forEach(w => w.exercises.forEach((x, i) => values.push(
+    [safe_(w.id), safe_(w.name), i + 1, safe_(x.name), x.sets, safe_(x.reps), x.rest || '', safe_(x.notes)])));
+  const sheet = tab_('workouts');
+  const width = TABS.workouts.header.length;
+  const lastBefore = sheet.getLastRow();
+  const need = values.length + 1;
+  if (sheet.getMaxRows() < need) sheet.insertRowsAfter(sheet.getMaxRows(), need - sheet.getMaxRows());
+  if (values.length) {
+    sheet.getRange(2, 1, values.length, width).setNumberFormats(values.map(() => TABS.workouts.formats)).setValues(values);
+  }
+  if (lastBefore > need) sheet.getRange(need + 1, 1, lastBefore - need, width).clearContent();
+  setProp_('WORKOUTS_SAVED', 'on');
+}
+
+/** Lista atual. Na primeira gravação, começa pelos treinos deduzidos do histórico (`seed`), que o site estava mostrando. */
+function currentWorkouts_(seed) {
+  return readWorkouts_() || (Array.isArray(seed) ? seed.slice(0, 100).map(checkWorkout_) : []);
+}
+
+function saveWorkout_(input, seed) {
+  const workout = checkWorkout_(input);
+  return locked_(() => {
+    const list = currentWorkouts_(seed);
+    const at = list.map(w => w.id).indexOf(workout.id);
+    if (at === -1) list.push(workout); else list[at] = workout;
+    if (list.length > 100) throw new Error('O limite é de 100 treinos.');
+    // Exercícios que vieram do banco do site entram na aba Exercícios
+    const known = readExercises_();
+    const fresh = [];
+    list.forEach(w => w.exercises.forEach(x => {
+      if (known[x.name] || !x.info) return;
+      known[x.name] = true;
+      fresh.push([x.name, x.info.group || lookup_(x.name), x.info.equipment, x.info.type]);
+    }));
+    appendExercises_(fresh);
+    writeWorkouts_(list);
+    return { workouts: readWorkouts_(), exercises: readExercises_() };
+  });
+}
+
+function deleteWorkout_(id, seed) {
+  return locked_(() => {
+    writeWorkouts_(currentWorkouts_(seed).filter(w => w.id !== text_(id)));
+    return { workouts: readWorkouts_(), exercises: readExercises_() };
+  });
 }
 
 function classify_(items) {
@@ -650,6 +841,7 @@ function readAll_() {
   return {
     sessions: readSessions_(),
     exercises: readExercises_(),
+    workouts: readWorkouts_(),
     groups: GROUPS,
     settings: readSettings_(),
     automation: automationStatus_(),
@@ -844,10 +1036,11 @@ function sessionsCsv_(sessions) {
 }
 
 function backupFiles_(sessions) {
-  const cells = key => rows_(key).filter(r => r[0] !== '').map(r => r.map(v => (v instanceof Date ? dateCell_(v) : v)));
+  const cells = key => rows_(key).filter(r => r.some(v => v !== '')).map(r => r.map(v => (v instanceof Date ? dateCell_(v) : v)));
   return {
     'treinos.csv': sessionsCsv_(sessions),
     'exercicios.csv': csvText_([TABS.exercises.header].concat(cells('exercises'))),
+    'treinos-planejados.csv': csvText_([TABS.workouts.header].concat(cells('workouts'))),
     'importacoes.csv': csvText_([TABS.imports.header].concat(cells('imports'))),
     'configuracoes.csv': csvText_([TABS.settings.header].concat(cells('settings').filter(r => r[0] !== 'email'))),
   };

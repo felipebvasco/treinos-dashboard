@@ -63,9 +63,10 @@ export function settingsView(ctx) {
         h('button', { type: 'button', 'aria-pressed': String(value === theme), onclick: () => setTheme(value) }, label)))),
     rest.length ? h('section', { class: 'card' }, h('details', { class: 'fold' }, h('summary', {}, h('h2', {}, 'Grupos musculares')),
       h('p', { class: 'sub' }, 'Corrija aqui se algum exercício estiver no grupo errado.'), groupForm(ctx, rest))) : '',
-    !isDemo && h('section', { class: 'card' }, h('h2', {}, 'Dados e acesso'),
+    h('section', { class: 'card' }, h('h2', {}, 'Dados e acesso'),
       h('p', { class: 'sub' }, 'Os treinos ficam na sua planilha, e cada CSV enviado fica guardado no seu Drive.'),
       h('div', { class: 'actions' },
+        h('a', { class: 'btn', href: '#/importar' }, 'Importar CSV'),
         data.sheetUrl && h('a', { class: 'btn', href: data.sheetUrl, target: '_blank', rel: 'noopener' }, 'Abrir planilha'),
-        h('button', { class: 'btn', type: 'button', onclick: ctx.signOut }, 'Sair deste aparelho')))) };
+        !isDemo && h('button', { class: 'btn', type: 'button', onclick: ctx.signOut }, 'Sair deste aparelho')))) };
 }

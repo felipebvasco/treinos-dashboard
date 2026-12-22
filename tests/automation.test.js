@@ -163,8 +163,8 @@ describe('backup no GitHub', () => {
   it('grava os arquivos, e só regrava o que mudou', () => {
     const { gas, net } = ready();
     gas.call('settings', { settings });
-    expect(gas.call('backup')).toMatchObject({ changed: 4, automation: { backupError: '' } });
-    expect(Object.keys(net.repo)).toEqual(['treinos.csv', 'exercicios.csv', 'importacoes.csv', 'configuracoes.csv']);
+    expect(gas.call('backup')).toMatchObject({ changed: 5, automation: { backupError: '' } });
+    expect(Object.keys(net.repo)).toEqual(['treinos.csv', 'exercicios.csv', 'treinos-planejados.csv', 'importacoes.csv', 'configuracoes.csv']);
     expect(net.repo['configuracoes.csv'].text).not.toContain('pessoa@');
     expect(gas.call('backup').changed).toBe(0);
     gas.call('classify', { items: [{ name: 'Agachamento (Barra)', group: 'Glúteos' }] });

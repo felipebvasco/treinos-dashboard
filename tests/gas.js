@@ -37,6 +37,7 @@ class Sheet {
   }
   getMaxRows() { return this.maxRows; }
   insertRowsAfter(_, n) { this.maxRows += n; }
+  deleteRow(r) { this.cells.splice(r - 1, 1); this.maxRows--; }
   setFrozenRows() {}
   appendRow(row) { this.maxRows = Math.max(this.maxRows, this.getLastRow() + 1); this.getRange(this.getLastRow() + 1, 1, 1, row.length).setValues([row]); }
 }
