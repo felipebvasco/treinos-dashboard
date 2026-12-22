@@ -34,7 +34,7 @@ function telegramRow(ctx, on, saveForm) {
   const steps = h('div', {}, a.telegramPending ? ['Já tocou em Iniciar no Telegram? ', confirm()] : '');
   const connect = action(ctx, a.telegramLinked ? 'Conectar outro Telegram' : 'Conectar Telegram', async () => {
     const { url } = await telegramLink();
-    steps.replaceChildren(h('ol', { class: 'steps' },
+    steps.replaceChildren(h('ol', { class: 'how-to' },
       h('li', {}, h('a', { href: url, target: '_blank', rel: 'noopener' }, 'Abra a conversa com o bot'), ' e toque em Iniciar.'),
       h('li', {}, 'Volte aqui e confirme. ', confirm())));
   });

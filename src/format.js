@@ -32,6 +32,7 @@ const monthShort = df({ month: 'short' });
 const clean = s => s.replaceAll('.', '').replaceAll(' de ', ' ');
 
 export const dateFull = d => clean(full.format(d));
+export const dateYear = d => `${clean(short.format(d))} ${d.getFullYear()}`;
 export const dateShort = d => clean(short.format(d));
 export const monthLong = d => month.format(d);
 export const monthTiny = d => clean(monthShort.format(d));

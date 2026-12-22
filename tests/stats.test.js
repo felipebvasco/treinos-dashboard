@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoData } from '../src/demo.js';
 import { minutes, setText, volume } from '../src/format.js';
-import { dayKey, enrich, inRange, periodStart, perWeek, previousTotals, setsByGroup, streak, topSet, totals, weekly, weekStart } from '../src/stats.js';
+import { dayKey, enrich, inRange, periodStart, perWeek, previousTotals, muscleShare, monthKey, monthReport, monthsOf, streak, topSet, totals, weekly, weekStart } from '../src/stats.js';
 
 const set = (kg, reps, type = 'normal') => ({ index: 0, type, kg, reps, km: null, seconds: null, rpe: null });
 const workout = (start, sets = [set(50, 10)], end = null) => enrich({ start, end, title: 'A', exercises: [{ name: 'X', sets }] });
@@ -40,8 +40,8 @@ describe('métricas', () => {
   });
 
   it('séries por grupo e melhor série', () => {
-    expect(setsByGroup([workout('2030-01-14 07:00', [set(1, 1), set(1, 1)])], { X: { group: 'Peito' } })).toEqual([{ group: 'Peito', sets: 2 }]);
-    expect(setsByGroup([workout('2030-01-14 07:00')], {})[0].group).toBe('Sem grupo');
+    expect(muscleShare([workout('2030-01-14 07:00', [set(1, 1), set(1, 1)])], { X: { group: 'Peito' } })).toEqual([{ group: 'Peito', value: 2, share: 1 }]);
+    expect(muscleShare([workout('2030-01-14 07:00')], {})[0].group).toBe('Sem grupo');
     expect(topSet({ sets: [set(50, 8), set(60, 5), set(60, 6)] })).toMatchObject({ kg: 60, reps: 6 });
   });
 });

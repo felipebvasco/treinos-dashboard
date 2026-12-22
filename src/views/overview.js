@@ -1,12 +1,13 @@
 import { h, icon, withTooltip } from '../dom.js';
 import { dateFull, dateShort, minutes, monthTiny, num, num1, plural, volume } from '../format.js';
-import { addDays, dayKey, inRange, NO_GROUP, periodStart, perWeek, previousTotals, setsByGroup, streak, totals, weekly, weekStart } from '../stats.js';
+import { addDays, dayKey, inRange, periodStart, perWeek, previousSessions, previousTotals, streak, totals, weekly, weekStart } from '../stats.js';
 import { weeklyChart } from '../chart.js';
 import { ungrouped } from './groups.js';
+import { musclesCard } from './muscles.js';
 import { analyze, condense } from '../insights.js';
 import { preferences } from '../goals.js';
 import { latestRecords } from '../progress.js';
-import { insightItem, recordList, segmented, table } from '../ui.js';
+import { insightItem, kpi, recordList, segmented, table } from '../ui.js';
 
 const PERIODS = [[4, '4 sem.'], [12, '12 sem.'], [26, '6 meses'], [0, 'Tudo']];
 const METRICS = {
@@ -23,16 +24,6 @@ export function skeletonView() {
     h('div', { class: 'skeleton', style: { height: '32px', width: '180px' } }),
     h('div', { class: 'kpis' }, [1, 2, 3, 4].map(() => h('div', { class: 'skeleton', style: { height: '104px' } }))),
     h('div', { class: 'skeleton', style: { height: '300px' } }));
-}
-
-function kpi(label, value, now, before, note) {
-  let delta = note ? h('span', { class: 'kpi-note' }, note) : null;
-  if (before) {
-    const pct = Math.round((now / before - 1) * 100);
-    const text = pct === 0 ? 'igual' : `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}%`;
-    delta = h('span', { class: 'kpi-note' }, h('span', { class: pct > 0 ? 'up' : '' }, text), ' vs. período anterior');
-  }
-  return h('div', { class: 'card kpi' }, h('span', { class: 'kpi-label' }, label), h('strong', { class: 'kpi-value' }, value), delta);
 }
 
 function calendar(sessions, from, now) {
@@ -72,19 +63,6 @@ function calendar(sessions, from, now) {
     h('div', { class: 'cal-legend' }, 'menos', [1, 2, 3, 4].map(l => h('span', { class: 'cal-day on', 'data-level': String(l) })), 'mais')),
     grid,
     table(['Dia', 'Treino', 'Séries'], [...sessions].reverse().map(s => [dateFull(s.date), s.title, num(s.sets)])));
-}
-
-function muscles(sessions, exercises, weeks) {
-  const groups = setsByGroup(sessions, exercises);
-  const max = groups[0]?.sets ?? 1;
-  return h('section', { class: 'card' },
-    h('h2', {}, 'Séries por grupo muscular'), h('p', { class: 'sub' }, 'Total no período, sem aquecimento'),
-    h('ul', { class: 'bars' }, groups.map(g => withTooltip(h('li', { tabIndex: 0 },
-      h('span', { class: 'bar-label' }, g.group),
-      h('span', { class: 'bar-track' }, h('span', { class: `bar${g.group === NO_GROUP ? ' muted' : ''}`, style: { width: `${(g.sets / max) * 100}%` } })),
-      h('span', { class: 'bar-value' }, num(g.sets))),
-    g.group, [[plural(g.sets, 'série', 'séries'), 'no período'], [num1(g.sets / weeks), 'por semana']]))),
-    table(['Grupo', 'Séries', 'Por semana'], groups.map(g => [g.group, num(g.sets), num1(g.sets / weeks)])));
 }
 
 function weekGoal(done, days) {
@@ -139,7 +117,7 @@ export function overviewView(ctx) {
     el.replaceChildren(
       h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Visão geral'),
         h('p', { class: 'sub' }, week.workouts ? `${plural(week.workouts, 'treino', 'treinos')} nesta semana` : 'Nenhum treino nesta semana ainda',
-          ` · último: ${last.title}, ${dateShort(last.date)}`)),
+          ` · último: ${last.title}, ${dateShort(last.date)}. `, h('a', { href: '#/relatorio' }, 'Relatório do mês'))),
       segmented('Período', PERIODS, period, p => { period = p; draw(); })),
       pending.length ? h('a', { class: 'notice notice-link', href: '#/config' },
         `${plural(pending.length, 'exercício está', 'exercícios estão')} sem grupo muscular. Classificar`) : '',
@@ -157,7 +135,7 @@ export function overviewView(ctx) {
           insights.length ? h('ul', { class: 'insights' }, condense(insights).slice(0, 3).map(insightItem)) : h('p', { class: 'sub' }, 'Aparecem conforme o histórico cresce.')),
         h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('div', {}, h('h2', {}, 'Recordes'), h('p', { class: 'sub' }, 'No período, o mais recente de cada exercício')), h('a', { class: 'sub', href: '#/exercicios' }, 'Ver exercícios')),
           periodRecords.length ? recordList(periodRecords.slice(0, 5)) : h('p', { class: 'sub' }, 'Nenhum recorde neste período.'))),
-      h('div', { class: 'two' }, muscles(sessions, data.exercises, weeks.length), calendar(sessions, from, now)));
+      h('div', { class: 'two' }, musclesCard(sessions, data.exercises, { before: previousSessions(data.sessions, period, now), weeks: weeks.length }), calendar(sessions, from, now)));
     drawChart(weeks);
     const scroller = el.querySelector('.cal-scroll');
     scroller.scrollLeft = scroller.scrollWidth;

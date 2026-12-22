@@ -2,9 +2,14 @@
 import { h } from './dom.js';
 import { dateShort, kg, kg1, num1 } from './format.js';
 
+/** Ao escolher, a tela é redesenhada: o foco volta para o botão escolhido, para quem usa o teclado. */
 export function segmented(label, options, current, onpick) {
+  const pick = value => {
+    onpick(value);
+    document.querySelector(`.segmented[aria-label="${label}"] [aria-pressed="true"]`)?.focus({ preventScroll: true });
+  };
   return h('div', { class: 'segmented', role: 'group', 'aria-label': label }, options.map(([value, text]) =>
-    h('button', { type: 'button', 'aria-pressed': String(value === current), onclick: () => onpick(value) }, text)));
+    h('button', { type: 'button', 'aria-pressed': String(value === current), onclick: () => pick(value) }, text)));
 }
 
 export function table(head, rows) {
@@ -38,4 +43,15 @@ export function recordList(records, { showName = true } = {}) {
       ? h('div', {}, h('a', { href: exerciseLink(r.name) }, h('strong', {}, r.name)), h('p', { class: 'sub' }, `${recordLabel(r)} · ${dateShort(r.date)}`))
       : h('div', {}, h('strong', {}, recordLabel(r)), h('p', { class: 'sub' }, dateShort(r.date))),
     h('p', { class: 'record-value' }, h('strong', {}, value(r, r.value)), h('span', { class: 'sub' }, ` antes ${value(r, r.before)}`)))));
+}
+
+/** Número em destaque. Com `before`, mostra a variação no lugar da nota. */
+export function kpi(label, value, now, before, note, than = 'período anterior') {
+  let delta = note ? h('span', { class: 'kpi-note' }, note) : null;
+  if (before) {
+    const pct = Math.round((now / before - 1) * 100);
+    const text = pct === 0 ? 'igual' : `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}%`;
+    delta = h('span', { class: 'kpi-note' }, h('span', { class: pct > 0 ? 'up' : '' }, text), ` vs. ${than}`);
+  }
+  return h('div', { class: 'card kpi' }, h('span', { class: 'kpi-label' }, label), h('strong', { class: 'kpi-value' }, value), delta);
 }

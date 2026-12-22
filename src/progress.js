@@ -1,5 +1,7 @@
 // Evolução e recordes por exercício (funções puras).
-import { workSets } from './stats.js';
+import { isAssisted, workSets } from './stats.js';
+
+export { isAssisted };
 
 export const MAX_REPS_1RM = 12;
 
@@ -11,9 +13,6 @@ export function oneRepMax(set) {
   if (!set.kg || !set.reps || set.reps > MAX_REPS_1RM) return null;
   return set.reps === 1 ? set.kg : set.kg * (1 + set.reps / 30);
 }
-
-/** Nos exercícios assistidos, a carga é a ajuda da máquina: quanto menor, melhor. As regras de carga não se aplicam. */
-export const isAssisted = name => /assistid|assisted/i.test(name);
 
 const maxOf = values => {
   const valid = values.filter(v => v != null);
@@ -54,6 +53,33 @@ export function score(entry) {
 export function bests(entries) {
   const best = key => entries.reduce((top, e) => (e[key] && (!top || e[key] > top[key]) ? e : top), null);
   return { kg: best('kg'), oneRm: best('oneRm'), volume: best('volume'), reps: best('reps') };
+}
+
+/** Série com mais carga × repetições. */
+export function bestSet(entries) {
+  let best = null;
+  for (const e of entries) for (const s of e.sets) {
+    const volume = (s.kg ?? 0) * (s.reps ?? 0);
+    if (volume > (best?.volume ?? 0)) best = { volume, set: s, date: e.date };
+  }
+  return best;
+}
+
+/** Treino com mais repetições somadas. */
+export function mostSessionReps(entries) {
+  return entries.reduce((best, e) => {
+    const total = e.sets.reduce((n, s) => n + (s.reps ?? 0), 0);
+    return total > (best?.total ?? 0) ? { total, date: e.date } : best;
+  }, null);
+}
+
+/** Maior carga já levantada em cada número de repetições, com a data da primeira vez. */
+export function repRecords(entries) {
+  const top = new Map();
+  for (const e of entries) for (const s of e.sets) {
+    if (s.kg > 0 && s.reps > 0 && !(top.get(s.reps)?.kg >= s.kg)) top.set(s.reps, { reps: s.reps, kg: s.kg, date: e.date });
+  }
+  return [...top.values()].sort((a, b) => a.reps - b.reps);
 }
 
 /**

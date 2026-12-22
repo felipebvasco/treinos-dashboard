@@ -20,6 +20,8 @@ const ICONS = {
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   chart: 'M4 17l5-6 4 4 7-9M15 6h5v5',
   bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.500 1 2.500h6c0-1 .2-1.700 1-2.500A6 6 0 0 0 12 3',
+  calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  calculator: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20 20l-4-4',
   dumbbell: 'M9 12h6M8 8v8M16 8v8M5 10v4M19 10v4',
 };

@@ -22,6 +22,11 @@ It costs nothing to run: a static site on Vercel, Google Apps Script as the API 
 - **History**: every workout, searchable by workout or exercise name, with load, reps, RPE and set type.
 - **Import with preview**: see what is new, updated or already stored before anything is written.
 - **Exercises**: progress of every exercise (estimated 1RM, load, volume, reps), best marks and records.
+- **Records per rep count**: your heaviest load at each number of reps, plus your best set by volume.
+- **Monthly report**: workouts, volume, sets, reps, time, records and muscle distribution, compared with the previous
+  month.
+- **Calculators**: 1RM with the estimated load for 1 to 12 reps, plates for each side of the bar, and warm-up.
+- **Muscle distribution** by sets or volume, with each group's share and the change since the previous period.
 - **Goals**: choose hypertrophy, strength, weight loss or conditioning, days per week, available equipment and joints
   to spare. Targets and suggestions follow your choice, and the weekly goal shows on the overview.
 - **Insights**: when to add load, stalled exercises, muscle groups below target, imbalances and frequency, each with
@@ -64,13 +69,17 @@ If any row cannot be read, the whole import stops with a message instead of impo
 
 ### Metrics
 
-- **Volume** = load × reps, added over all sets except warm-ups. Load is used as logged in Hevy.
+- **Volume** = load × reps, added over all sets except warm-ups and assisted exercises, where the load is the machine's
+  help.
 - **Weeks** run from Monday to Sunday.
 - **Frequency** uses the days elapsed, so the unfinished current week does not lower the average.
 - **Previous period** is compared up to the same point in time.
 - **Estimated 1RM** uses the Epley formula, load × (1 + reps / 30), only for sets of up to 12 reps.
 - **Record**: beating your own best load, estimated 1RM or reps (with no load, or at the top load in sets above 12 reps).
   The first time is the starting point.
+- **The current month** is compared with the previous one up to the same day and time. If the history does not cover the
+  previous month, there is no comparison.
+- **Warm-up** uses Hevy's default sequence: 40% × 5, 60% × 5 and 80% × 3.
 
 ### Insight rules
 
@@ -141,13 +150,15 @@ apps-script/Code.gs   API: password, CSV parsing, merge, Sheets, Drive, reminder
 src/api.js            requests, saved password and local cache
 src/stats.js          metrics (pure functions)
 src/progress.js       progress and records per exercise
+src/calculators.js    1RM, plates and warm-up
 src/insights.js       insight and suggestion rules
 src/goals.js          goals, targets and preferences
 src/catalog.js        known movements and exercises to suggest
 src/chart.js          charts
 src/ui.js             shared interface pieces
 src/demo.js           fictional workouts
-src/views/            overview, exercises, insights, history, import, settings, reminder and backup
+src/views/            overview, exercises, insights, history, report, calculators, import, settings, reminder and backup,
+                      muscle distribution
 tests/                tests and the simulated Google services
 docs/                 one file per delivery, plus the setup guide
 ```
@@ -169,8 +180,9 @@ docs/                 one file per delivery, plus the setup guide
 1. ✅ Foundation: import, merge, password, overview, history, demo mode, CSV copies on Drive
 2. ✅ Analysis: progress per exercise, estimated 1RM, records, selectable goals, insights and exercise suggestions
 3. ✅ Automation: configurable weekly reminder by email and Telegram, weekly backup to a private GitHub repository
-4. Remaining Hevy statistics: records per rep count, 1RM, plate and warm-up calculators, muscle distribution, monthly
-   report, cardio, body weight and measurements
+4. Hevy statistics:
+   - ✅ 4a: records per rep count, 1RM, plate and warm-up calculators, muscle distribution, monthly report
+   - 4b: cardio, body weight and measurements
 5. Optional: AI analysis
 
 Each delivery is a pull request with a file in [`docs/`](docs/).
