@@ -56,6 +56,33 @@ export function bests(entries) {
   return { kg: best('kg'), oneRm: best('oneRm'), volume: best('volume'), reps: best('reps') };
 }
 
+/** Série com mais carga × repetições. */
+export function bestSet(entries) {
+  let best = null;
+  for (const e of entries) for (const s of e.sets) {
+    const volume = (s.kg ?? 0) * (s.reps ?? 0);
+    if (volume > (best?.volume ?? 0)) best = { volume, set: s, date: e.date };
+  }
+  return best;
+}
+
+/** Treino com mais repetições somadas. */
+export function mostSessionReps(entries) {
+  return entries.reduce((best, e) => {
+    const total = e.sets.reduce((n, s) => n + (s.reps ?? 0), 0);
+    return total > (best?.total ?? 0) ? { total, date: e.date } : best;
+  }, null);
+}
+
+/** Maior carga já levantada em cada número de repetições, com a data da primeira vez. */
+export function repRecords(entries) {
+  const top = new Map();
+  for (const e of entries) for (const s of e.sets) {
+    if (s.kg > 0 && s.reps > 0 && !(top.get(s.reps)?.kg >= s.kg)) top.set(s.reps, { reps: s.reps, kg: s.kg, date: e.date });
+  }
+  return [...top.values()].sort((a, b) => a.reps - b.reps);
+}
+
 /**
  * Quando um exercício superou a própria marca. A primeira vez é o ponto de partida, não recorde.
  * Um registro por exercício e treino, na ordem: carga, 1RM estimado, repetições (sem carga, ou com a

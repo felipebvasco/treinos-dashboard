@@ -39,3 +39,14 @@ export function recordList(records, { showName = true } = {}) {
       : h('div', {}, h('strong', {}, recordLabel(r)), h('p', { class: 'sub' }, dateShort(r.date))),
     h('p', { class: 'record-value' }, h('strong', {}, value(r, r.value)), h('span', { class: 'sub' }, ` antes ${value(r, r.before)}`)))));
 }
+
+/** Número em destaque. Com `before`, mostra a variação no lugar da nota. */
+export function kpi(label, value, now, before, note, than = 'período anterior') {
+  let delta = note ? h('span', { class: 'kpi-note' }, note) : null;
+  if (before) {
+    const pct = Math.round((now / before - 1) * 100);
+    const text = pct === 0 ? 'igual' : `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}%`;
+    delta = h('span', { class: 'kpi-note' }, h('span', { class: pct > 0 ? 'up' : '' }, text), ` vs. ${than}`);
+  }
+  return h('div', { class: 'card kpi' }, h('span', { class: 'kpi-label' }, label), h('strong', { class: 'kpi-value' }, value), delta);
+}

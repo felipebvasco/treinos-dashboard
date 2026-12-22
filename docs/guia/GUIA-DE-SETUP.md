@@ -189,6 +189,8 @@ Se o backup falhar, por exemplo por token vencido, o erro aparece nessa tela e v
 
 ## No dia a dia
 
+No celular, o **Relatório do mês** abre pelo link no alto do **Início**, e as **Calculadoras**, pelo link em **Exercícios**.
+
 Exporte do Hevy e importe no site, idealmente uma vez por semana. O arquivo pode trazer o histórico inteiro: o que já
 existe não é duplicado.
 

@@ -67,10 +67,15 @@ export function perWeek(sessions, from, now) {
  * incompleta, seria comparada com uma inteira). null se o histórico não cobre esse período.
  */
 export function previousTotals(sessions, weeks, now) {
+  const before = previousSessions(sessions, weeks, now);
+  return before && totals(before);
+}
+
+export function previousSessions(sessions, weeks, now) {
   if (!weeks || !sessions.length) return null;
   const from = addDays(weekStart(now), -7 * (2 * weeks - 1));
   if (weekStart(sessions[0].date) > from) return null;
-  return totals(inRange(sessions, from, addDays(now, -7 * weeks)));
+  return inRange(sessions, from, addDays(now, -7 * weeks));
 }
 
 /** Uma linha por semana, inclusive as sem treino. */
@@ -97,17 +102,61 @@ export function streak(sessions, now) {
 
 export const NO_GROUP = 'Sem grupo';
 
-/** Séries por grupo muscular, da maior para a menor. */
-export function setsByGroup(sessions, exercises) {
-  const count = new Map();
+/** Séries ou volume por grupo muscular, com a parte de cada um no total, da maior para a menor. */
+export function muscleShare(sessions, exercises, metric = 'sets') {
+  const sum = new Map();
   for (const session of sessions) {
     for (const exercise of session.exercises) {
       const group = exercises[exercise.name]?.group || NO_GROUP;
-      count.set(group, (count.get(group) ?? 0) + workSets(exercise).length);
+      const sets = workSets(exercise);
+      const value = metric === 'sets' ? sets.length : sets.reduce((n, s) => n + (s.kg ?? 0) * (s.reps ?? 0), 0);
+      sum.set(group, (sum.get(group) ?? 0) + value);
     }
   }
-  return [...count].map(([group, sets]) => ({ group, sets }))
-    .filter(g => g.sets).sort((a, b) => b.sets - a.sets || a.group.localeCompare(b.group));
+  const total = [...sum.values()].reduce((a, b) => a + b, 0);
+  return [...sum].filter(([, value]) => value).map(([group, value]) => ({ group, value, share: value / total }))
+    .sort((a, b) => b.value - a.value || a.group.localeCompare(b.group));
+}
+
+export const monthKey = d => dayKey(d).slice(0, 7);
+
+/** Primeiro dia de cada mês, do atual até o do primeiro treino. */
+export function monthsOf(sessions, now) {
+  const first = sessions[0].date;
+  const out = [];
+  for (let m = new Date(now.getFullYear(), now.getMonth(), 1); m >= new Date(first.getFullYear(), first.getMonth(), 1); m = new Date(m.getFullYear(), m.getMonth() - 1, 1)) out.push(m);
+  return out;
+}
+
+/**
+ * Resumo de um mês. Um mês em andamento é comparado com o anterior até o mesmo dia e hora.
+ * `before` é null se o histórico não cobre o mês anterior desde a primeira semana.
+ */
+export function monthReport(sessions, month, now) {
+  const from = new Date(month.getFullYear(), month.getMonth(), 1);
+  const to = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+  const beforeFrom = new Date(month.getFullYear(), month.getMonth() - 1, 1);
+  const ongoing = now >= from && now < to;
+  const samePoint = new Date(beforeFrom.getFullYear(), beforeFrom.getMonth(), now.getDate(), now.getHours(), now.getMinutes());
+  const beforeTo = ongoing && samePoint < from ? samePoint : from;
+  const list = inRange(sessions, from, to);
+  const covered = sessions.length > 0 && weekStart(sessions[0].date) <= beforeFrom;
+  const beforeSessions = covered ? inRange(sessions, beforeFrom, beforeTo) : null;
+  const sum = l => ({
+    ...totals(l),
+    minutes: l.reduce((n, s) => n + (s.minutes ?? 0), 0),
+    reps: l.reduce((n, s) => n + s.exercises.reduce((k, e) => k + workSets(e).reduce((r, x) => r + (x.reps ?? 0), 0), 0), 0),
+  });
+  const sets = new Map();
+  for (const s of list) for (const e of s.exercises) sets.set(e.name, (sets.get(e.name) ?? 0) + workSets(e).length);
+  const all = sum(list);
+  return {
+    from, to, ongoing, sessions: list, beforeSessions, totals: all, reps: all.reps, minutes: all.minutes,
+    before: beforeSessions && sum(beforeSessions),
+    days: new Set(list.map(s => dayKey(s.date))).size,
+    best: list.reduce((top, s) => (s.volume > (top?.volume ?? 0) ? s : top), null),
+    top: [...sets].filter(([, n]) => n).map(([name, n]) => ({ name, sets: n })).sort((a, b) => b.sets - a.sets || a.name.localeCompare(b.name)).slice(0, 5),
+  };
 }
 
 /** Melhor série para resumo: maior carga e, no empate, mais repetições. */

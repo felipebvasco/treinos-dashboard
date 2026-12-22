@@ -23,6 +23,11 @@ Não custa nada: site estático na Vercel, Google Apps Script como API e Google 
 - **Histórico**: todos os treinos, com busca por treino ou exercício, carga, repetições, RPE e tipo de série.
 - **Importação com prévia**: veja o que é novo, atualizado ou já existente antes de gravar.
 - **Exercícios**: evolução de cada exercício (1RM estimado, carga, volume, repetições), melhores marcas e recordes.
+- **Recordes por número de repetições**: a maior carga em cada quantidade de repetições, além da melhor série em volume.
+- **Relatório mensal**: treinos, volume, séries, repetições, tempo, recordes e distribuição muscular, comparados com o mês
+  anterior.
+- **Calculadoras**: 1RM com a carga estimada para 1 a 12 repetições, anilhas de cada lado da barra e aquecimento.
+- **Distribuição muscular** por séries ou volume, com a parte de cada grupo e a mudança desde o período anterior.
 - **Objetivos**: escolha hipertrofia, força, emagrecimento ou condicionamento, dias por semana, equipamentos disponíveis
   e articulações a poupar. As metas e sugestões seguem a escolha, e a meta da semana aparece na visão geral.
 - **Insights**: quando subir a carga, exercícios estagnados, grupos abaixo da meta, desequilíbrios e frequência, cada um
@@ -70,6 +75,10 @@ Se alguma linha não puder ser lida, a importação inteira para com uma mensage
 - **1RM estimado** usa a fórmula de Epley, carga × (1 + repetições / 30), só em séries de até 12 repetições.
 - **Recorde**: superar a própria marca de carga, de 1RM estimado ou de repetições (sem carga, ou com a maior carga em séries acima
   de 12). A primeira vez é o ponto de partida.
+
+- **Mês em andamento** é comparado com o anterior até o mesmo dia e hora. Sem histórico que cubra o mês anterior, não há
+  comparação.
+- **Aquecimento** usa a sequência padrão do Hevy: 40% × 5, 60% × 5 e 80% × 3.
 
 ### Regras dos insights
 
@@ -141,13 +150,14 @@ apps-script/Code.gs   API: senha, leitura do CSV, merge, Sheets, Drive, lembrete
 src/api.js            requisições, senha salva e cache local
 src/stats.js          métricas (funções puras)
 src/progress.js       evolução e recordes por exercício
+src/calculators.js    1RM, anilhas e aquecimento
 src/insights.js       regras dos insights e das sugestões
 src/goals.js          objetivos, metas e preferências
 src/catalog.js        movimentos conhecidos e exercícios para sugerir
 src/chart.js          gráficos
 src/ui.js             peças de tela compartilhadas
 src/demo.js           treinos fictícios
-src/views/            visão geral, exercícios, insights, histórico, importar, configurações, lembrete e backup
+src/views/            visão geral, exercícios, insights, histórico, relatório, calculadoras, importar, configurações
 tests/                testes e os serviços do Google simulados
 docs/                 um arquivo por entrega, mais o guia de setup
 ```
@@ -169,8 +179,10 @@ docs/                 um arquivo por entrega, mais o guia de setup
 1. ✅ Base: importação, merge, senha, visão geral, histórico, modo demo, cópia dos CSVs no Drive
 2. ✅ Análise: evolução por exercício, 1RM estimado, recordes, objetivos escolhíveis, insights e sugestões de exercícios
 3. ✅ Automação: lembrete semanal configurável por e-mail e Telegram, backup semanal num repositório privado do GitHub
-4. Estatísticas do Hevy que faltam: recordes por número de repetições, calculadoras de 1RM, anilhas e aquecimento, distribuição
-   muscular, relatório mensal, cardio, peso e medidas corporais
+4. Estatísticas do Hevy:
+   - ✅ 4a: recordes por número de repetições, calculadoras de 1RM, anilhas e aquecimento, distribuição muscular, relatório
+     mensal
+   - 4b: cardio, peso e medidas corporais
 5. Opcional: análise com IA
 
 Cada entrega é um pull request com um arquivo em [`docs/`](docs/).
