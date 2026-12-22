@@ -1,6 +1,6 @@
 import { deleteWorkout, isDemo, saveWorkout } from '../api.js';
 import { bodyMap, exerciseArt } from '../body.js';
-import { h, toast } from '../dom.js';
+import { h, hideKeyboard, toast } from '../dom.js';
 import { dateShort, plural, setText } from '../format.js';
 import { GOALS, preferences } from '../goals.js';
 import { exerciseInfo } from '../library.js';
@@ -25,20 +25,30 @@ export function workoutsView(ctx, params) {
   const all = workoutsOf(ctx.data);
   const workout = all.find(w => w.id === params.get('id'));
   if (params.has('novo')) {
-    if (!draft?.isNew) start({ id: newId(), name: '', exercises: [] }, true);
+    if (!draft?.isNew && mayDiscard()) start({ id: newId(), name: '', exercises: [] }, true);
     return editor(ctx);
   }
   if (workout && params.has('editar')) {
-    if (draft?.id !== workout.id) start(workout, false);
+    // Sem mudanças pendentes, recomeça do que está salvo: pode ter mudado em outro aparelho
+    if (draft?.id === workout.id ? !unsaved() : mayDiscard()) start(workout, false);
     return editor(ctx);
   }
   return workout ? detail(ctx, workout) : list(ctx, all);
 }
 
+const draftLink = () => (draft.isNew ? '#/treinos?novo=1' : `${link(draft.id)}&editar=1`);
+
+/** Antes de abrir outro treino para editar. Se a pessoa não quiser perder as mudanças, volta para elas. */
+function mayDiscard() {
+  if (!unsaved() || confirm(`Há mudanças não salvas em ${draft.name.trim() || 'um treino novo'}. Descartar?`)) return true;
+  location.replace(draftLink());
+  return false;
+}
+
 const oldScript = ctx => !isDemo && ctx.data.workouts === undefined;
 
 const draftNotice = redraw => unsaved() ? h('div', { class: 'notice' }, h('p', {}, `Há mudanças não salvas em ${draft.name.trim() || 'um treino novo'}.`),
-  h('div', { class: 'actions' }, h('a', { class: 'btn', href: draft.isNew ? '#/treinos?novo=1' : `${link(draft.id)}&editar=1` }, 'Continuar editando'),
+  h('div', { class: 'actions' }, h('a', { class: 'btn', href: draftLink() }, 'Continuar editando'),
     h('button', { class: 'btn', type: 'button', onclick: () => { draft = null; redraw(); } }, 'Descartar'))) : '';
 
 function list(ctx, all) {
@@ -113,6 +123,7 @@ function detail(ctx, workout) {
 
 function editor(ctx) {
   const d = draft;
+  let picker;
   const { reps } = GOALS[preferences(ctx.data.settings).goal];
   const items = h('ol', { class: 'edit-list' });
   const error = h('p', { class: 'form-error', role: 'alert' });
@@ -145,8 +156,8 @@ function editor(ctx) {
   const draw = () => items.replaceChildren(...d.exercises.map(item));
   const add = h('button', { class: 'btn', type: 'button', onclick: () => {
     error.textContent = '';
-    openPicker(ctx, {
-      host: el, chosen: d.exercises.map(x => x.name),
+    picker = openPicker(ctx, {
+      chosen: d.exercises.map(x => x.name),
       onAdd: x => d.exercises.push(newItem(x, reps)),
       onRemove: name => { d.exercises.splice(d.exercises.findLastIndex(x => x.name === name), 1); },
       onClose: () => { draw(); add.focus(); },
@@ -156,6 +167,7 @@ function editor(ctx) {
   const button = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Salvar treino');
   const el = h('form', {
     class: 'stack editor',
+    onkeydown: hideKeyboard,
     async onsubmit(e) {
       e.preventDefault();
       error.textContent = '';
@@ -184,5 +196,5 @@ function editor(ctx) {
   h('div', { class: 'actions editor-actions' }, button,
     h('button', { class: 'btn', type: 'button', onclick: () => { if (unsaved() && !confirm('Descartar as mudanças?')) return; draft = null; location.replace(back); } }, 'Cancelar')));
   draw();
-  return { el };
+  return { el, destroy: () => picker?.close() };
 }

@@ -614,15 +614,10 @@ function fold_(name) {
   return String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-function exerciseName_(value) {
-  const name = text_(value).replace(/\s+/g, ' ');
-  if (!name || name.length > 100) throw new Error('O nome do exercício precisa ter de 1 a 100 letras.');
-  return name;
-}
-
 function checkExercise_(input) {
   const x = input || {};
-  const out = { name: exerciseName_(x.name), group: text_(x.group), equipment: text_(x.equipment), type: text_(x.type) };
+  const out = { name: text_(x.name), group: text_(x.group), equipment: text_(x.equipment), type: text_(x.type) };
+  if (!out.name) throw new Error('O exercício está sem nome.');
   if (out.group && GROUPS.indexOf(out.group) === -1) throw new Error('Grupo muscular inválido: ' + out.group);
   if (out.type && TYPES.indexOf(out.type) === -1) throw new Error('Tipo de exercício inválido: ' + out.type);
   return out;
@@ -630,6 +625,8 @@ function checkExercise_(input) {
 
 function saveExercise_(input, isNew) {
   const x = checkExercise_(input);
+  // Só nos novos: um nome que já veio do Hevy precisa continuar idêntico
+  if (isNew) x.name = x.name.replace(/\s+/g, ' ');
   if (!x.group) throw new Error('Escolha o grupo muscular.');
   if (!x.type) throw new Error('Escolha o que anotar em cada série.');
   return locked_(() => {
@@ -637,6 +634,7 @@ function saveExercise_(input, isNew) {
     const names = rows.map(r => text_(r[0]));
     const row = names.indexOf(x.name);
     if (isNew) {
+      if (x.name.length > 100) throw new Error('O nome do exercício pode ter até 100 letras.');
       if (EQUIPMENT.indexOf(x.equipment) === -1) throw new Error('Equipamento inválido: ' + x.equipment);
       const same = names.filter(n => fold_(n) === fold_(x.name))[0];
       if (same) throw new Error('Esse exercício já existe: ' + same + '.');
@@ -699,6 +697,14 @@ function readWorkouts_() {
   return list;
 }
 
+/** Dados para cadastrar um exercício do banco. Um grupo mudado à mão na planilha não pode impedir de salvar o treino. */
+function exerciseHint_(input) {
+  const x = input || {};
+  if (!text_(x.name)) throw new Error('Há um exercício sem nome no treino.');
+  const allowed = (v, list) => (list.indexOf(text_(v)) === -1 ? '' : text_(v));
+  return { group: allowed(x.group, GROUPS), equipment: text_(x.equipment), type: allowed(x.type, TYPES) };
+}
+
 function checkWorkout_(input) {
   const w = input || {};
   const whole = (v, min, max, label) => {
@@ -716,8 +722,8 @@ function checkWorkout_(input) {
     id: id,
     name: name,
     exercises: w.exercises.map(x => ({
-      info: checkExercise_(x),
-      name: exerciseName_(x.name),
+      info: exerciseHint_(x),
+      name: text_(x.name),
       sets: whole(x.sets, 1, 20, 'Séries'),
       reps: text_(x.reps).slice(0, 20),
       rest: whole(x.rest || 0, 0, 900, 'Descanso'),

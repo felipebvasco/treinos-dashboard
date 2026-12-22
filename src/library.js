@@ -84,10 +84,10 @@ Remada Sentada (Cabo)|C|Seated Cable Rows
 Remada Sentada com Pegada em V (Cabo)|C|
 Remada Sentada com Pegada Aberta (Cabo)|C|
 Remada Sentada Unilateral (Cabo)|C|Seated One-arm Cable Pulley Rows
-Remada Alta Ajoelhado (Cabo)|C|Kneeling High Pulley Row
+Remada com Polia Alta Ajoelhado (Cabo)|C|Kneeling High Pulley Row
 Remada Sentada (Máquina)|M|Leverage Iso Row
 Remada (Máquina)|M|
-Remada Alta Articulada (Máquina)|M|Leverage High Row
+Remada Articulada de Cima (Máquina)|M|Leverage High Row
 Remada Invertida|P|Inverted Row
 Remada na Fita de Suspensão|O|Suspended Row|corpo
 Remada (Kettlebell)|K|One-Arm Kettlebell Row
@@ -189,7 +189,6 @@ Skullcrusher (Cable)|C|Cable Lying Triceps Extension
 Tríceps Coice (Halter)|H|Tricep Dumbbell Kickback
 Tríceps (Máquina)|M|Machine Triceps Extension
 Mergulho|P|Dips - Triceps Version
-Mergulho nas Paralelas|P|Parallel Bar Dip
 Mergulho (Máquina)|M|Dip Machine
 Mergulho no Banco|P|Bench Dips
 Mergulho nas Argolas|O|Ring Dips|corpo
@@ -366,6 +365,10 @@ export const LIBRARY = Object.entries(TEXT).flatMap(([group, text]) => text.trim
   return { name, group, equipment: LETTER[letter], english, type: type || (letter === 'P' ? 'corpo' : 'carga') };
 }));
 
+// O equipamento vem do fim do nome no Hevy, às vezes em inglês ou mais específico
+const ALIASES = { cable: 'Cabo', barbell: 'Barra', 'barra w': 'Barra', dumbbell: 'Halter', machine: 'Máquina', band: 'Elástico', bodyweight: 'Peso corporal' };
+const gear = (own, known) => (EQUIPMENT_ALL.includes(own) ? own : known || ALIASES[fold(own)] || own);
+
 const BY_NAME = new Map(LIBRARY.map(x => [x.name, x]));
 
 /** Dados de um exercício: o que está na planilha vale; o que faltar vem do banco. */
@@ -375,17 +378,21 @@ export function exerciseInfo(name, exercises = {}) {
   return {
     name,
     group: own.group || known?.group || '',
-    equipment: own.equipment || known?.equipment || '',
+    equipment: gear(own.equipment || '', known?.equipment),
     type: own.type || known?.type || 'carga',
   };
 }
 
 const words = name => fold(name).split(/[^a-z0-9]+/).filter(w => w && !/^(a|as|o|os|e|de|da|do|em|na|no|nas|nos|com|para|the|of|with)$/.test(w));
 
-/** Busca por palavras em qualquer ordem, no nome em português ou em inglês, no grupo e no equipamento. */
+/**
+ * Busca pelo começo das palavras, em qualquer ordem, no nome em português ou em inglês, no grupo e no equipamento.
+ * Até duas letras, só no nome: senão "em pé" traria tudo de peito e de peso corporal.
+ */
 export function matches(exercise, query) {
-  const text = fold([exercise.name, exercise.english, exercise.group, exercise.equipment].join(' '));
-  return words(query).every(w => text.includes(w));
+  const name = words(`${exercise.name} ${exercise.english ?? ''}`);
+  const text = [...name, ...words(`${exercise.group} ${exercise.equipment}`)];
+  return words(query).every(w => (w.length > 2 ? text : name).some(t => t.startsWith(w)));
 }
 
 /**

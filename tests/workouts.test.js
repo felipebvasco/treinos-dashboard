@@ -43,6 +43,9 @@ describe('banco de exercícios', () => {
     expect(find('triceps corda')).toContain('Tríceps na Polia com Corda');
     expect(find('press bench barbell')).toContain('Supino Reto (Barra)');
     expect(find('gluteos cabo')).toContain('Coice na Polia');
+    expect(find('em pé')).toContain('Panturrilha em Pé (Máquina)');
+    expect(find('em pé')).not.toContain('Crossover na Polia');
+    expect(find('ito')).toEqual([]);
     expect(find('zzz')).toEqual([]);
     expect(find('')).toHaveLength(LIBRARY.length);
   });
@@ -58,6 +61,13 @@ describe('banco de exercícios', () => {
   it('o que está na planilha vale mais que o banco', () => {
     expect(exerciseInfo('Prancha', { Prancha: { group: 'Lombar', equipment: '', type: '' } })).toEqual({ name: 'Prancha', group: 'Lombar', equipment: 'Peso corporal', type: 'tempo' });
     expect(exerciseInfo('constructor', {})).toEqual({ name: 'constructor', group: '', equipment: '', type: 'carga' });
+  });
+
+  it('entende o equipamento escrito em inglês pelo Hevy', () => {
+    const own = equipment => ({ group: '', equipment, type: '' });
+    expect(exerciseInfo('Skullcrusher (Cable)', { 'Skullcrusher (Cable)': own('Cable') }).equipment).toBe('Cabo');
+    expect(exerciseInfo('X (Machine)', { 'X (Machine)': own('Machine') }).equipment).toBe('Máquina');
+    expect(exerciseInfo('X (Trenó)', { 'X (Trenó)': own('Trenó') }).equipment).toBe('Trenó');
   });
 
   it('músculos que ajudam seguem o movimento certo', () => {
@@ -137,9 +147,22 @@ describe('treinos e exercícios na planilha', () => {
     expect(bad({ exercises: [] })).toMatch(/pelo menos um/);
     expect(bad({ exercises: [item('A', { sets: 0 })] })).toMatch(/Séries/);
     expect(bad({ exercises: [item('A', { sets: 2.5 })] })).toMatch(/Séries/);
-    expect(bad({ exercises: [item('')] })).toMatch(/nome do exercício/);
-    expect(bad({ exercises: [item('A', { group: 'Asa' })] })).toMatch(/Grupo/);
+    expect(bad({ exercises: [item('')] })).toMatch(/sem nome/);
     expect(gas.call('data').workouts).toBeNull();
+  });
+
+  it('um grupo mudado à mão ou um nome diferente do Hevy não impede de salvar nem duplica o exercício', () => {
+    const gas = loadGas();
+    const long = 'Remada '.repeat(20).trim();
+    gas.call('import', { fileName: 'a.csv', csv: hevyCsv([{ exercise_title: 'Meu  Supino' }, { exercise_title: long }]) });
+    gas.sheets['Exercícios'].cells[1][1] = 'Pernas';
+    const saved = gas.call('saveWorkout', { workout: push, seed: [{ id: 'h', name: 'H', exercises: [item('Meu  Supino', { group: 'Pernas' }), item(long)] }] });
+    expect(saved.workouts.map(w => w.name)).toEqual(['H', 'Push']);
+    expect(saved.workouts[0].exercises[0].name).toBe('Meu  Supino');
+    expect(Object.keys(saved.exercises)).toEqual(['Meu  Supino', long, 'Supino Reto (Barra)', 'Crossover na Polia']);
+    const fixed = gas.call('saveExercise', { exercise: { name: 'Meu  Supino', group: 'Peito', equipment: '', type: 'carga' } });
+    expect(fixed.exercises['Meu  Supino'].group).toBe('Peito');
+    expect(gas.call('saveExercise', { exercise: { name: long + ' x', group: 'Peito', equipment: 'Barra', type: 'carga' }, isNew: true }).error).toMatch(/100/);
   });
 
   it('cria, corrige e apaga exercícios', () => {

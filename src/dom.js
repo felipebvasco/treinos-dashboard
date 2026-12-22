@@ -13,6 +13,13 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+/** Enter num campo não envia o formulário; no celular, fecha o teclado. */
+export function hideKeyboard(e) {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  if (matchMedia('(pointer: coarse)').matches) e.target.blur();
+}
+
 const ICONS = {
   home: 'M4 20V10M12 20V4M20 20v-7',
   history: 'M5 4h14v16H5zM9 9h6M9 13h6',

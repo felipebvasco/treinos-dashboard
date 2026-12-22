@@ -318,6 +318,12 @@ input[type='radio'] { width: 20px; min-height: 20px; height: 20px; padding: 0; a
 .edit-fields { display: grid; grid-template-columns: 1fr 1.4fr 1.4fr; gap: 10px; align-items: end; }
 .edit-fields .field, .edit-fields input, .edit-fields select { min-width: 0; width: 100%; }
 
+@media (max-width: 350px) {
+  .edit-item { padding: 14px 12px; }
+  .edit-fields { grid-template-columns: 0.7fr 1fr 1.4fr; gap: 6px; }
+  .edit-fields input, .edit-fields select { padding-inline: 8px; }
+}
+
 /* Janela de escolha */
 html:has(dialog[open]) { overflow: hidden; }
 .picker { width: min(100% - 32px, 640px); height: min(100dvh - 48px, 820px); max-width: none; max-height: none; margin: auto; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--page); color: var(--ink); }
