@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estimate, loadBar, parseNumber, repTable, warmup } from '../src/calculators.js';
 import { bestSet, exerciseHistory, mostSessionReps, repRecords } from '../src/progress.js';
-import { compareShares, enrich, monthKey, monthReport, monthsOf, muscleShare } from '../src/stats.js';
+import { compareShares, enrich, groupOrder, monthKey, monthReport, monthsOf, muscleShare } from '../src/stats.js';
 
 const set = (kg, reps, type = 'normal') => ({ index: 0, type, kg, reps, km: null, seconds: null, rpe: null });
 const workout = (start, exercises, end = null) => enrich({ start, end, title: start, exercises: Object.entries(exercises).map(([name, sets]) => ({ name, sets })) });
@@ -66,6 +66,13 @@ describe('marcas por exercício', () => {
   it('melhor série e treino com mais repetições', () => {
     expect(bestSet(entries)).toMatchObject({ volume: 550, set: { kg: 55, reps: 10 } });
     expect(mostSessionReps(entries).total).toBe(35);
+  });
+});
+
+describe('grupos', () => {
+  it('ordem oficial, desconhecidos depois e sem grupo no fim', () => {
+    expect(groupOrder(['Sem grupo', 'Zumba', 'Costas', 'Peito', 'Costas'], ['Peito', 'Costas', 'Ombros'])).toEqual(['Peito', 'Costas', 'Zumba', 'Sem grupo']);
+    expect(groupOrder(['B', 'A'])).toEqual(['A', 'B']);
   });
 });
 
