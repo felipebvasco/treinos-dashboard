@@ -22,6 +22,11 @@ It costs nothing to run: a static site on Vercel, Google Apps Script as the API 
 - **History**: every workout, searchable by workout or exercise name, with load, reps, RPE and set type.
 - **Import with preview**: see what is new, updated or already stored before anything is written.
 - **Exercises** as cards grouped by muscle, with current load and trend. Inside each one, the progress of every exercise (estimated 1RM, load, volume, reps), best marks and records.
+- **Planned workouts**: already built from your history (push, pull, legs…). Edit, duplicate, delete or create others, with
+  sets, reps, rest and notes. Each exercise shows what you did last time.
+- **Database of over 300 exercises in Portuguese**, searchable by name (in English too), muscle or equipment, plus custom exercises,
+  with a warning when a similar one already exists.
+- **Drawing of the muscle worked** on every exercise and workout, made for this project.
 - **Records per rep count**: your heaviest load at each number of reps, plus your best set by volume.
 - **Monthly report**: workouts, volume, sets, reps, time, records and muscle distribution, compared with the previous
   month.
@@ -154,10 +159,13 @@ src/calculators.js    1RM, plates and warm-up
 src/insights.js       insight and suggestion rules
 src/goals.js          goals, targets and preferences
 src/catalog.js        known movements and exercises to suggest
+src/library.js        exercise database, search and similar names
+src/workouts.js       planned workouts and those derived from history
+src/body.js           muscle drawings
 src/chart.js          charts
 src/ui.js             shared interface pieces
 src/demo.js           fictional workouts
-src/views/            overview, exercises, insights, history, report, calculators, import, settings, reminder and backup,
+src/views/            overview, exercises, workouts, exercise picker and form, insights, history, report, calculators, import, settings, reminder and backup,
                       muscle distribution
 tests/                tests and the simulated Google services
 docs/                 one file per delivery, plus the setup guide
@@ -184,9 +192,15 @@ docs/                 one file per delivery, plus the setup guide
    - ✅ 4a: records per rep count, 1RM, plate and warm-up calculators, muscle distribution, monthly report
 5. From tracking to logging, to eventually replace Hevy:
    - ✅ 5a: exercises as cards grouped by muscle
-   - 5b: exercise database, custom exercises and workout templates
+   - ✅ 5b: exercise database, custom exercises, planned workouts and muscle drawings
+   - Your own photos on exercises, stored on Drive
    - 5c: start a workout, with timer, notes, RPE, cardio and offline use
    - 5d: profile, body weight, measurements, calories and sending to Apple Health
 6. Optional: AI analysis
+
+## Credits
+
+The exercise database was selected and translated from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), whose
+data is in the public domain. Its photos are not used, because their origin is not guaranteed.
 
 Each delivery is a pull request with a file in [`docs/`](docs/).

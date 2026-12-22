@@ -71,7 +71,7 @@ describe('importação e merge', () => {
     expect(gas.files[0].data).toBe(csv);
     expect(gas.files[0].name).toMatch(/workout_data\.csv$/);
     expect(out.exercises['Agachamento (Barra)'].group).toBe('Quadríceps');
-    expect(out.exercises['Exercício Novo (Halter)']).toEqual({ group: '', equipment: 'Halter' });
+    expect(out.exercises['Exercício Novo (Halter)']).toEqual({ group: '', equipment: 'Halter', type: '' });
     expect(out.imports[0]).toMatchObject({ file: 'workout_data.csv', added: 2 });
   });
 

@@ -41,6 +41,8 @@ export function demoData(now = new Date()) {
   }
   return {
     sessions, exercises, imports: [], sheetUrl: null,
-    groups: ['Peito', 'Costas', 'Ombros', 'Bíceps', 'Tríceps', 'Abdômen', 'Quadríceps', 'Posterior de coxa', 'Panturrilhas', 'Outros'],
+    workouts: null,
+    groups: ['Peito', 'Costas', 'Ombros', 'Bíceps', 'Tríceps', 'Antebraço', 'Trapézio', 'Abdômen', 'Lombar', 'Quadríceps',
+      'Posterior de coxa', 'Glúteos', 'Adutores', 'Abdutores', 'Panturrilhas', 'Corpo inteiro', 'Cardio', 'Outros'],
   };
 }

@@ -1,4 +1,5 @@
 import { demoData } from './demo.js';
+import { payload, workoutsOf } from './workouts.js';
 
 const API_URL = (import.meta.env.VITE_API_URL || '').trim();
 const PASSWORD = 'td:password';
@@ -45,6 +46,7 @@ async function post(action, payload = {}, password = getPassword()) {
   } catch {
     throw new Error('Não consegui falar com a planilha. Confira a internet e a URL do Apps Script.');
   }
+  if (data.error === 'Ação desconhecida.') throw new Error('O Apps Script está na versão antiga. Cole o Code.gs novo e publique uma nova versão (está no guia).');
   if (data.error) throw Object.assign(new Error(data.error), { code: data.code });
   return data;
 }
@@ -72,15 +74,7 @@ export async function importCsv(csv, fileName, replace) {
 }
 
 export async function saveSettings(settings, data) {
-  let saved = { settings };
-  if (!isDemo) {
-    try {
-      saved = await post('settings', { settings });
-    } catch (err) {
-      if (err.message !== 'Ação desconhecida.') throw err;
-      throw new Error('O Apps Script está na versão antiga. Cole o Code.gs novo e publique uma nova versão (está no guia).');
-    }
-  }
+  const saved = isDemo ? { settings } : await post('settings', { settings });
   const next = { ...data, ...saved, settings: { ...data.settings, ...saved.settings } };
   setCached(next);
   return next;
@@ -103,4 +97,37 @@ export async function classify(items, data) {
   const next = { ...data, exercises };
   setCached(next);
   return next;
+}
+
+const merged = (data, changes) => {
+  const next = { ...data, ...changes };
+  setCached(next);
+  return next;
+};
+
+export async function saveExercise(exercise, isNew, data) {
+  const { name, ...info } = exercise;
+  return merged(data, isDemo ? { exercises: { ...data.exercises, [name]: info } } : await post('saveExercise', { exercise, isNew }));
+}
+
+export async function deleteExercise(name, data) {
+  if (!isDemo) return merged(data, await post('deleteExercise', { name }));
+  const { [name]: _, ...exercises } = data.exercises;
+  return merged(data, { exercises });
+}
+
+/** Antes da primeira gravação, os treinos deduzidos do histórico vão junto, para não sumirem da tela. */
+const seed = data => (data.workouts ? undefined : workoutsOf(data).map(w => payload(w, data.exercises)));
+
+export async function saveWorkout(workout, data) {
+  const full = payload(workout, data.exercises);
+  if (!isDemo) return merged(data, await post('saveWorkout', { workout: full, seed: seed(data) }));
+  const list = workoutsOf(data);
+  const exercises = { ...data.exercises };
+  for (const { name, group, equipment, type } of full.exercises) exercises[name] ??= { group, equipment, type };
+  return merged(data, { exercises, workouts: list.some(w => w.id === workout.id) ? list.map(w => (w.id === workout.id ? workout : w)) : [...list, workout] });
+}
+
+export async function deleteWorkout(id, data) {
+  return merged(data, isDemo ? { workouts: workoutsOf(data).filter(w => w.id !== id) } : await post('deleteWorkout', { id, seed: seed(data) }));
 }
