@@ -88,15 +88,15 @@ function detail(ctx, { history, records, insights }, name) {
     chart?.destroy();
     const key = available.includes(metric) ? metric : available[0];
     if (!key) return card.replaceChildren(h('p', { class: 'sub' }, 'Este exercício não tem carga nem repetições registradas.'));
-    const m = METRICS[key];
+    const m = assisted && key === 'kg' ? { ...METRICS.kg, label: 'Ajuda' } : METRICS[key];
     const points = entries.filter(e => e[key]).map(e => ({ date: e.date, value: e[key] }));
     const canvas = h('canvas', { role: 'img', 'aria-label': `${m.label} por treino. Os valores estão na tabela abaixo.` });
     card.replaceChildren(
       h('div', { class: 'card-head' }, h('div', {}, h('h2', {}, `${m.label} por treino`),
         h('p', { class: 'sub' }, key === 'oneRm' ? `Fórmula de Epley, com séries de até ${MAX_REPS_1RM} repetições` : 'Sem aquecimento')),
-      segmented('Métrica', available.map(k => [k, METRICS[k].short ?? METRICS[k].label]), key, k => { metric = k; draw(); })),
+      segmented('Métrica', available.map(k => [k, assisted && k === 'kg' ? 'Ajuda' : METRICS[k].short ?? METRICS[k].label]), key, k => { metric = k; draw(); })),
       points.length > 1 ? h('div', { class: 'chart' }, canvas) : h('p', {}, `Só um treino até agora: ${m.format(points[0].value)}. O gráfico aparece a partir do segundo.`),
-      table(['Dia', 'Séries', 'Maior carga', '1RM estimado', 'Volume'], [...entries].reverse().map(e => [
+      table(['Dia', 'Séries', assisted ? 'Ajuda' : 'Maior carga', '1RM estimado', 'Volume'], [...entries].reverse().map(e => [
         dateFull(e.date), e.sets.map(setText).join(', '), e.kg ? kg(e.kg) : '–', e.oneRm ? kg1(e.oneRm) : '–', e.volume ? volume(e.volume) : '–'])));
     if (points.length > 1) chart = progressChart(canvas, points, m);
   }

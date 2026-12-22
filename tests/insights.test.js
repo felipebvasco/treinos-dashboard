@@ -115,6 +115,24 @@ describe('casos apontados na revisão neutra', () => {
     expect(r.insights[0].text).toContain('menos carga');
   });
 
+  it('na pausa não manda subir carga nem acusa estagnação', () => {
+    const list = [55, 48, 41, 34, 27, 20].map(d => workout(d, { A: [[50, 12], [50, 12]] }));
+    expect(titles(analyze({ exercises: {}, sessions: list }, preferences(), now))).toEqual(['20 dias sem treinar']);
+  });
+
+  it('queda de repetições com a mesma carga é queda; série de apoio não conta', () => {
+    const cond = { goal: 'condicionamento' };
+    expect(judged(run('A', [[20, 19], [20, 19], [20, 19], [20, 19], [20, 13], [20, 13], [20, 13]], cond))).toEqual(['Queda: A']);
+    const mixed = [12, 12, 12, 8, 8, 8].map((r, i) => workout((5 - i) * 7 + 1, { A: [[60, 14], [40, r]] }));
+    expect(judged(analyze({ exercises: {}, sessions: mixed }, preferences(cond), now))).toEqual(['Estagnado: A']);
+  });
+
+  it('semana leve não é folga para subir a carga', () => {
+    const light = workout(1, { A: [[40, 8], [40, 8]] });
+    light.exercises[0].sets.forEach(x => { x.rpe = 6; });
+    expect(titles(analyze({ exercises: {}, sessions: [workout(4, { A: [[60, 8], [60, 8]] }), light] }, preferences(), now))).toEqual([]);
+  });
+
   it('nomes parecidos com flexão de braço e remada', () => {
     expect(['Flexão', 'Flexão de Braço', 'Flexão Nórdica', 'Flexão Plantar', 'Flexão de Punho', 'Upright Row', 'Bent Over Row'].map(n => patternOf(n)?.id))
       .toEqual(['supino-reto', 'supino-reto', 'flexora', 'panturrilha-em-pe', undefined, undefined, 'remada']);

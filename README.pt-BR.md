@@ -71,12 +71,12 @@ Tudo é calculado por regras fixas em [`src/insights.js`](src/insights.js), sem 
 
 | Insight | Condição |
 |---|---|
-| Subir a carga | No último treino, 2 séries ou mais na maior carga, todas no topo da faixa de repetições do objetivo ou acima; ou todas dentro da faixa com RPE de até 7 |
+| Subir a carga | No último treino, 2 séries ou mais na maior carga, todas no topo da faixa de repetições do objetivo ou acima; ou todas dentro da faixa com RPE de até 7, sem ter baixado a carga |
 | Carga alta para o objetivo | Igual, com todas as séries abaixo do mínimo da faixa |
 | Estagnado ou em queda | 5 ou mais treinos do exercício ao longo de 4 semanas, sem marca nova nos 3 últimos: nem carga, nem 1RM estimado, nem repetições com a maior carga. "Queda" quando a marca cai mais de 5% |
 | Poucas séries / muitas séries | Média semanal abaixo da meta, ou séries diretas mais de 20% acima dela |
 | Desequilíbrio | Peito e costas, ou quadríceps e posterior, com o dobro de séries diretas ou mais |
-| Frequência | Média semanal na meta ou acima, ou pelo menos 0,5 abaixo. Também avisa após 7 dias sem treinar, e após 14 suspende médias e sugestões |
+| Frequência | Média semanal na meta ou acima, ou pelo menos 0,5 abaixo. Também avisa após 7 dias sem treinar, e após 14 suspende os outros conselhos, as médias e as sugestões |
 
 Os conselhos de carga e estagnação valem para exercícios feitos nos últimos 28 dias e não se aplicam aos assistidos, em que
 a carga é a ajuda. O RPE é usado quando existe, mas não é exigido.

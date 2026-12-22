@@ -73,3 +73,14 @@ própria: nenhuma divergência em carga, 1RM, repetições, volume e recordes.
 
 O revisor também notou que o RPE não era usado nas regras e que "muitas séries" era alarmista para bíceps e tríceps. Agora
 o RPE baixo indica folga para subir a carga, e só séries diretas contam para o excesso.
+
+**Rodada 2: APROVADO COM RESSALVAS, todas menores.** As dez correções foram conferidas. Os pontos que sobraram foram
+corrigidos em seguida, com testes, e não passaram por uma terceira rodada:
+
+| Ponto | O que foi feito |
+|---|---|
+| Entre 14 e 28 dias parado, "volte com menos carga" aparecia junto de "suba a carga" | Os outros conselhos ficam suspensos na pausa |
+| Queda grande de repetições com a mesma carga aparecia como "Estagnado" | Passa a contar como queda |
+| Semana leve com RPE baixo sugeria subir a carga | Só vale se a carga não baixou em relação ao treino anterior |
+| "Queda" causada só por uma série de apoio | O 1RM não é usado se a série mais pesada passa de 12 repetições |
+| O gráfico de assistidos dizia "Maior carga" | Agora diz "Ajuda" |

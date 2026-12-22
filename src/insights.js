@@ -2,7 +2,7 @@
 import { CATALOG, fold, patternOf } from './catalog.js';
 import { dateShort, kg, kg1, num1, plural } from './format.js';
 import { GOALS, MAIN_GROUPS, setsTarget } from './goals.js';
-import { exerciseHistory, isAssisted, latestRecords, records } from './progress.js';
+import { exerciseHistory, isAssisted, latestRecords, MAX_REPS_1RM, records } from './progress.js';
 import { addDays, inRange, weekStart, workSets } from './stats.js';
 
 const DAY = 86400000;
@@ -74,23 +74,27 @@ export function stall(name, entries) {
   }
   const [a, b] = [topSet(recent), topSet(before)];
   if (a.kg > b.kg || (a.kg === b.kg && a.repsAtTop > b.repsAtTop)) return null;
+  // Se a série mais pesada passa de 12 repetições, o 1RM viria de uma série de apoio e não diria nada
   const [now, best] = [most(recent, 'oneRm'), most(before, 'oneRm')];
-  if (now && best) return now > best + 1e-9 ? null : { label: '1RM estimado', now: kg1(now), best: kg1(best), drop: 1 - now / best };
+  if (now && best && Math.max(a.repsAtTop, b.repsAtTop) <= MAX_REPS_1RM) return now > best + 1e-9 ? null : { label: '1RM estimado', now: kg1(now), best: kg1(best), drop: 1 - now / best };
   // Sem 1RM dos dois lados, só a mesma carga é comparável: mudar de faixa de repetições não é estagnação
   if (a.kg !== b.kg) return null;
   const text = e => `${kg(e.kg)} × ${num1(e.repsAtTop)}`;
-  return { label: 'Melhor série', now: text(a), best: text(b), drop: 0 };
+  return { label: 'Melhor série', now: text(a), best: text(b), drop: 1 - a.repsAtTop / b.repsAtTop };
 }
 
 const EASY_RPE = 7;
 
 /** O que as séries com a maior carga do último treino dizem sobre a próxima: subir, descer ou nada. */
-function loadAdvice(name, entry, [min, max]) {
+function loadAdvice(name, entries, [min, max]) {
+  const entry = entries.at(-1);
   if (!entry.kg || isAssisted(name)) return null;
   const sets = entry.sets.filter(s => s.kg === entry.kg && s.reps);
   if (sets.length < 2) return null;
   if (sets.every(s => s.reps >= max)) return 'up';
-  if (sets.every(s => s.reps >= min && s.rpe != null && s.rpe <= EASY_RPE)) return 'easy';
+  // Carga menor que a do treino anterior é semana leve, não folga
+  const lighter = entry.kg < (entries.at(-2)?.kg ?? 0);
+  if (!lighter && sets.every(s => s.reps >= min && s.rpe != null && s.rpe <= EASY_RPE)) return 'easy';
   if (sets.every(s => s.reps < min)) return 'down';
   return null;
 }
@@ -132,8 +136,9 @@ export function analyze(data, prefs, now = new Date()) {
   const stalled = [];
   for (const [name, entries] of history) {
     const e = entries.at(-1);
-    if ((now - e.date) / DAY > ACTIVE_DAYS) continue;
-    const advice = loadAdvice(name, e, goal.reps);
+    // Na volta de uma pausa, a orientação é reduzir: nada de subir carga nem falar em estagnação
+    if (paused || (now - e.date) / DAY > ACTIVE_DAYS) continue;
+    const advice = loadAdvice(name, entries, goal.reps);
     const top = e.sets.filter(s => s.kg === e.kg).map(s => s.reps).join(', ');
     if (advice === 'up') {
       add('up', `Suba a carga: ${name}`, `Em ${dateShort(e.date)} você fez ${top} repetições com ${kg(e.kg)}, no topo da faixa de ${minReps} a ${maxReps} ou acima dela. Use o próximo peso disponível.`, link(name));
