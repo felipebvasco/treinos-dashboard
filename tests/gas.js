@@ -63,7 +63,7 @@ export function loadGas({ password = 'senha-de-teste', driveFails = false, fetch
     getUrl: () => 'https://sheets/x',
   };
   const services = {
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; } }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {}, getUi: () => ({ ButtonSet: {}, alert: (...a) => alerts.push(a) }) },
     MailApp: { sendEmail: (to, subject, body) => { mails.push({ to, subject, body }); } },
     UrlFetchApp: {

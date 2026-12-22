@@ -232,6 +232,15 @@ describe('preparação', () => {
     expect(gas.call('data').automation.trigger).toBe('ok');
   });
 
+  it('nunca deixa propriedade vazia, que trava a tela do Google', () => {
+    const { gas } = setup();
+    Object.assign(gas.props, { REMINDER_ERROR: '', BACKUP_ERROR: '', TELEGRAM_CODE: '' });
+    gas.prepararETestar();
+    gas.call('settings', { settings });
+    gas.runAutomation_(at(gas, '2030-01-06 19:10'));
+    expect(Object.entries(gas.props).filter(([, v]) => v === '')).toEqual([]);
+  });
+
   it('as ações novas também exigem a senha', () => {
     const gas = loadGas();
     for (const a of ['testReminder', 'telegramLink', 'telegramConfirm', 'backup']) expect(gas.call(a, {}, 'errada-errada').code).toBe('auth');
