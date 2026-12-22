@@ -21,6 +21,8 @@ export function exerciseForm(ctx, { name = '', isNew = true, onSaved, onUse, onC
   const type = h('select', { name: 'type', required: true }, options(Object.entries(TYPES), info.type || 'carga'));
   const button = h('button', { class: 'btn btn-primary', type: 'submit' }, isNew ? 'Criar exercício' : 'Salvar');
   const alerts = h('div', { 'aria-live': 'polite' });
+  // Fica no formulário porque a janela de escolha cobre os avisos do site
+  const error = h('p', { class: 'form-error', role: 'alert' });
 
   function warn() {
     if (!isNew) return;
@@ -38,6 +40,7 @@ export function exerciseForm(ctx, { name = '', isNew = true, onSaved, onUse, onC
     async onsubmit(e) {
       e.preventDefault();
       button.disabled = true;
+      error.textContent = '';
       const exercise = { name: isNew ? title.value.trim().replace(/\s+/g, ' ') : name, group: group.value, equipment: gear.value, type: type.value };
       try {
         const next = await saveExercise(exercise, isNew, ctx.data);
@@ -45,13 +48,13 @@ export function exerciseForm(ctx, { name = '', isNew = true, onSaved, onUse, onC
         onSaved(next, exercise.name);
       } catch (err) {
         button.disabled = false;
-        ctx.onError(err);
+        if (err.code === 'auth') ctx.onError(err); else error.textContent = err.message;
       }
     },
   },
   isNew ? field('Nome', title) : '', alerts,
   h('div', { class: 'fields' }, field('Grupo muscular', group), field('Equipamento', gear)),
-  field('O que anotar em cada série', type),
+  field('O que anotar em cada série', type), error,
   h('div', { class: 'actions' }, button, onCancel && h('button', { class: 'btn', type: 'button', onclick: onCancel }, 'Voltar')));
 }
 

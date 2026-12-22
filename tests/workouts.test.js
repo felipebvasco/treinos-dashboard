@@ -45,6 +45,8 @@ describe('banco de exercícios', () => {
     expect(find('gluteos cabo')).toContain('Coice na Polia');
     expect(find('em pé')).toContain('Panturrilha em Pé (Máquina)');
     expect(find('em pé')).not.toContain('Crossover na Polia');
+    expect(find('pull up')).toContain('Barra Fixa');
+    expect(find('push-up')).toContain('Flexão');
     expect(find('ito')).toEqual([]);
     expect(find('zzz')).toEqual([]);
     expect(find('')).toHaveLength(LIBRARY.length);

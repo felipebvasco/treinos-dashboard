@@ -39,4 +39,17 @@ O `Code.gs` mudou. Depois do merge, siga "Atualizar o script no futuro" no [guia
 
 ## Revisão neutra
 
-_Pendente._
+Um agente sem contexto prévio (modelo Sonnet) testou a entrega em duas rodadas.
+
+**Primeira rodada: REPROVADO.** Tudo foi corrigido, com testes:
+
+| Gravidade | Problema | O que foi feito |
+|---|---|---|
+| Alta | Enter ou "Buscar" na janela de exercícios salvava o treino pela metade | A janela ficou fora do formulário, e Enter num campo não salva |
+| Alta | Abrir outro treino descartava a edição sem perguntar | Pede confirmação |
+| Média | Um grupo digitado à mão na planilha impedia salvar qualquer treino | O grupo inválido é ignorado |
+| Média | Nome do Hevy com espaço duplo virava outro exercício | O nome é preservado |
+| Baixa | Nomes que se confundem, equipamento em inglês, cortes em 320 px, busca imprecisa e foco perdido | Corrigidos |
+
+**Segunda rodada: APROVADO COM RESSALVAS.** Os nove pontos foram confirmados. As duas ressalvas novas foram corrigidas em seguida e
+não passaram por uma terceira rodada: erro ao criar exercício escondido atrás da janela, e buscas como "pull up" sem resultado.

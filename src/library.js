@@ -390,7 +390,9 @@ const words = name => fold(name).split(/[^a-z0-9]+/).filter(w => w && !/^(a|as|o
  * Até duas letras, só no nome: senão "em pé" traria tudo de peito e de peso corporal.
  */
 export function matches(exercise, query) {
-  const name = words(`${exercise.name} ${exercise.english ?? ''}`);
+  // "Pullups" também precisa aparecer para quem busca "pull up"
+  const english = (exercise.english ?? '').replace(/(pull|push)-?ups?/gi, '$& $1 up');
+  const name = words(`${exercise.name} ${english}`);
   const text = [...name, ...words(`${exercise.group} ${exercise.equipment}`)];
   return words(query).every(w => (w.length > 2 ? text : name).some(t => t.startsWith(w)));
 }
