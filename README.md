@@ -26,7 +26,8 @@ It costs nothing to run: a static site on Vercel, Google Apps Script as the API 
   sets, reps, rest and notes. Each exercise shows what you did last time.
 - **Database of over 300 exercises in Portuguese**, searchable by name (in English too), muscle or equipment, plus custom exercises,
   with a warning when a similar one already exists.
-- **Drawing of the muscle worked** on every exercise and workout, made for this project.
+- **How to do it**: start and end positions, muscles worked and steps in Portuguese for over 50 exercises, drawn in code
+  for this project. The others show the muscle worked.
 - **Records per rep count**: your heaviest load at each number of reps, plus your best set by volume.
 - **Monthly report**: workouts, volume, sets, reps, time, records and muscle distribution, compared with the previous
   month.
@@ -162,6 +163,8 @@ src/catalog.js        known movements and exercises to suggest
 src/library.js        exercise database, search and similar names
 src/workouts.js       planned workouts and those derived from history
 src/body.js           muscle drawings
+src/figure.js         jointed figure and equipment used in the exercise drawings
+src/moves.js          start position, end position and steps of each exercise
 src/chart.js          charts
 src/ui.js             shared interface pieces
 src/demo.js           fictional workouts
@@ -193,6 +196,7 @@ docs/                 one file per delivery, plus the setup guide
 5. From tracking to logging, to eventually replace Hevy:
    - ✅ 5a: exercises as cards grouped by muscle
    - ✅ 5b: exercise database, custom exercises, planned workouts and muscle drawings
+   - ✅ Exercise drawings, first part: start, end and steps for over 50 exercises
    - Your own photos on exercises, stored on Drive
    - 5c: start a workout, with timer, notes, RPE, cardio and offline use
    - 5d: profile, body weight, measurements, calories and sending to Apple Health

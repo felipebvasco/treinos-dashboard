@@ -8,7 +8,9 @@ import { preferences } from '../goals.js';
 import { bests, bestSet, isAssisted, MAX_REPS_1RM, mostSessionReps, oneRepMax, repRecords, trend } from '../progress.js';
 import { groupOrder, NO_GROUP } from '../stats.js';
 import { deleteButton, exerciseForm } from './exerciseForm.js';
-import { exerciseInfo } from '../library.js';
+import { exerciseInfo, isKnown } from '../library.js';
+import { moveArt, moveOf } from '../moves.js';
+import { helpers, workoutsOf } from '../workouts.js';
 import { exerciseLink, insightItem, recordList, segmented, table } from '../ui.js';
 
 const METRICS = {
@@ -26,13 +28,14 @@ const signed = n => `${n > 0 ? '+' : ''}${num1(n)}%`;
 const last = list => list.at(-1);
 
 export function exercisesView(ctx, params) {
-  if (!ctx.data.sessions.length && !Object.keys(ctx.data.exercises).length) {
+  const name = params.get('nome');
+  const known = name && (Object.hasOwn(ctx.data.exercises, name) || isKnown(name));
+  if (!known && !ctx.data.sessions.length && !Object.keys(ctx.data.exercises).length) {
     return { el: h('div', { class: 'card empty' }, h('h1', {}, 'Nenhum exercício ainda'), h('a', { class: 'btn btn-primary', href: '#/importar' }, 'Importar CSV')) };
   }
   const result = analyze(ctx.data, preferences(ctx.data.settings));
-  const name = params.get('nome');
-  if (name && result.history.has(name)) return detail(ctx, result, name);
-  return name && Object.hasOwn(ctx.data.exercises, name) ? untrained(ctx, name) : list(ctx, result);
+  if (name && result.history.has(name)) return detail(ctx, result, name, params);
+  return known ? untrained(ctx, name, params) : list(ctx, result);
 }
 
 /** Tendência em miniatura. Enfeite: os valores estão no texto do cartão e na página do exercício. */
@@ -56,16 +59,37 @@ function sparkline(values) {
 const editCard = (ctx, name) => h('section', { class: 'card' }, h('details', { class: 'fold' }, h('summary', {}, h('h2', {}, 'Editar exercício')),
   exerciseForm(ctx, { name, isNew: false, onSaved: next => ctx.setData(next) })));
 
-function untrained(ctx, name) {
-  const info = exerciseInfo(name, ctx.data.exercises);
-  return { el: h('div', { class: 'stack' },
-    h('header', { class: 'page-head' }, h('div', {}, h('a', { class: 'sub', href: '#/exercicios' }, '← Exercícios'), h('h1', {}, name),
-      h('p', { class: 'sub' }, [info.group || NO_GROUP, info.equipment].filter(Boolean).join(' · ')))),
-    h('section', { class: 'card art-card' }, exerciseArt(name, info.group), h('p', { class: 'sub' }, 'Ainda não treinado. Os gráficos e recordes aparecem depois do primeiro treino.')),
-    editCard(ctx, name), h('div', {}, deleteButton(ctx, name))) };
+/** Como fazer: as posições inicial e final, os músculos e o passo a passo. */
+function howTo(ctx, name) {
+  const { group, equipment } = exerciseInfo(name, ctx.data.exercises);
+  const move = moveOf(name);
+  const also = helpers(name, group);
+  const shot = (end, label) => h('figure', {}, moveArt(name, group, end), h('figcaption', { class: 'sub' }, label));
+  return h('section', { class: 'card howto' },
+    move ? h('div', { class: 'howto-art' }, move.a ? [shot(false, 'Início'), shot(true, 'Fim')] : shot(true, 'Posição')) : h('div', { class: 'howto-art' }, h('figure', {}, exerciseArt(name, group))),
+    h('div', { class: 'howto-text' }, h('h2', {}, move ? 'Como fazer' : 'Músculos'),
+      h('dl', { class: 'facts' },
+        h('div', {}, h('dt', {}, 'Principal'), h('dd', {}, group || NO_GROUP)),
+        also.length ? h('div', {}, h('dt', {}, 'Ajudam'), h('dd', {}, also.join(', '))) : '',
+        equipment ? h('div', {}, h('dt', {}, 'Equipamento'), h('dd', {}, equipment)) : ''),
+      move ? h('ol', {}, move.steps.map(text => h('li', {}, text))) : h('p', { class: 'sub' }, 'Este exercício ainda não tem o desenho da execução.')));
 }
 
-function exerciseCard({ name, entries, pct, values, group: muscle }) {
+/** Volta para o treino de onde a pessoa veio: no app instalado do iPhone não há botão de voltar. */
+function backLink(ctx, params) {
+  const from = workoutsOf(ctx.data).find(w => w.id === params.get('treino'));
+  return h('a', { class: 'sub', href: from ? `#/treinos?id=${encodeURIComponent(from.id)}` : '#/exercicios' }, `← ${from?.name ?? 'Exercícios'}`);
+}
+
+function untrained(ctx, name, params) {
+  const own = Object.hasOwn(ctx.data.exercises, name);
+  return { el: h('div', { class: 'stack' },
+    h('header', { class: 'page-head' }, h('div', {}, backLink(ctx, params), h('h1', {}, name),
+      h('p', { class: 'sub' }, 'Ainda não treinado. Os gráficos e recordes aparecem depois do primeiro treino.'))),
+    howTo(ctx, name), own ? editCard(ctx, name) : '', own ? h('div', {}, deleteButton(ctx, name)) : '') };
+}
+
+function exerciseCard({ name, entries, pct, values, muscle }) {
   if (!entries.length) {
     return h('li', {}, h('a', { class: 'card tile', href: exerciseLink(name) }, exerciseArt(name, muscle),
       h('strong', { class: 'tile-name' }, name), h('span', { class: 'sub tile-now' }, 'Ainda não treinado')));
@@ -82,8 +106,8 @@ function exerciseCard({ name, entries, pct, values, group: muscle }) {
 
 function list(ctx, { history }) {
   const { exercises } = ctx.data;
-  const all = [...history].map(([name, entries]) => ({ name, entries, group: exercises[name]?.group || NO_GROUP, ...trend(entries) }))
-    .concat(Object.keys(exercises).filter(name => !history.has(name)).map(name => ({ name, entries: [], group: exercises[name].group || NO_GROUP, pct: null })));
+  const all = [...history].map(([name, entries]) => ({ name, entries, group: exercises[name]?.group || NO_GROUP, muscle: exerciseInfo(name, exercises).group, ...trend(entries) }))
+    .concat(Object.keys(exercises).filter(name => !history.has(name)).map(name => ({ name, entries: [], group: exercises[name].group || NO_GROUP, muscle: exerciseInfo(name, exercises).group, pct: null })));
   const SORTS = {
     recent: ['Recentes', (a, b) => (last(b.entries)?.date ?? 0) - (last(a.entries)?.date ?? 0)],
     progress: ['Evolução', (a, b) => (b.pct ?? -Infinity) - (a.pct ?? -Infinity)],
@@ -128,7 +152,7 @@ function list(ctx, { history }) {
     controls, count, box) };
 }
 
-function detail(ctx, { history, records, insights }, name) {
+function detail(ctx, { history, records, insights }, name, params) {
   const entries = history.get(name);
   const best = bests(entries);
   const available = Object.keys(METRICS).filter(k => entries.some(e => e[k]));
@@ -168,9 +192,10 @@ function detail(ctx, { history, records, insights }, name) {
     mounted: draw,
     destroy: () => chart?.destroy(),
     el: h('div', { class: 'stack' },
-      h('header', { class: 'page-head' }, h('div', {}, h('a', { class: 'sub', href: '#/exercicios' }, '← Exercícios'), h('h1', {}, name),
+      h('header', { class: 'page-head' }, h('div', {}, backLink(ctx, params), h('h1', {}, name),
         h('p', { class: 'sub' }, `${ctx.data.exercises[name]?.group || NO_GROUP} · ${plural(entries.length, 'treino', 'treinos')}`,
           pct == null ? '' : ` · ${signed(pct)} desde ${dateShort(since)}`))),
+      howTo(ctx, name),
       notes.length ? h('ul', { class: 'card insights' }, notes.map(insightItem)) : '',
       assisted ? h('p', { class: 'notice' }, 'Em exercícios assistidos, a carga é a ajuda da máquina: quanto menor, melhor. Por isso não há recordes nem conselhos de carga.') : '',
       h('div', { class: 'kpis' },

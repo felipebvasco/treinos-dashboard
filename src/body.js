@@ -1,5 +1,6 @@
 // Desenho do corpo com o músculo trabalhado em destaque. Só metade é desenhada; a outra é o espelho.
 import { patternOf } from './catalog.js';
+import { moveArt } from './moves.js';
 import { helpers } from './workouts.js';
 
 const FRONT = {
@@ -64,8 +65,8 @@ function muscleArt(group, { also = [], back = false } = {}) {
   return node('svg', { viewBox: box, class: 'body-art', 'aria-hidden': 'true' }, [figure(back && BACK[group] ? BACK : view, main, new Set(also))]);
 }
 
-/** Desenho de um exercício, com os músculos que ajudam em tom mais fraco. */
-export const exerciseArt = (name, group) =>
+/** Desenho de um exercício: a posição final do movimento ou, se ainda não houver, os músculos. */
+export const exerciseArt = (name, group) => moveArt(name, group) ??
   muscleArt(group, { also: helpers(name, group), back: patternOf(name)?.id === 'posterior-ombro' || /posterior/i.test(name) });
 
 /** Frente e costas lado a lado, com todos os grupos de um treino. */

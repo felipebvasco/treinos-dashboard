@@ -281,11 +281,32 @@ input[type='radio'] { width: 20px; min-height: 20px; height: 20px; padding: 0; a
 .body-main { fill: var(--accent); }
 .body-extra { fill: color-mix(in oklab, var(--accent) 45%, light-dark(#c4c4c4, #4c4c4c)); }
 .body-pulse { fill: none; stroke: var(--surface-2); stroke-width: 3; stroke-linejoin: round; }
-.body-art { flex: none; display: block; width: 72px; height: 56px; border-radius: 10px; background: var(--surface-2); }
-.tile .body-art { width: 100%; height: 92px; }
-.art-card { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
-.art-card .body-art { width: 150px; height: 100px; }
-.art-card p { flex: 1 1 200px; }
+.body-art { flex: none; display: block; width: 72px; height: 64px; border-radius: 10px; background: var(--surface-2); }
+.tile .body-art { width: 100%; height: 132px; }
+
+/* Execução: posições inicial e final */
+.move-art { padding: 4px; }
+.move-ground { fill: none; stroke: light-dark(#c2c2c2, #4a4a4a); stroke-width: 1.5; }
+.move-skin { fill: light-dark(#a9a9a9, #8d8d8d); }
+.move-far { fill: light-dark(#cacaca, #5a5a5a); }
+.move-edge { fill: var(--surface-2); }
+.move-main { fill: var(--accent); }
+.move-also { fill: light-dark(#f3b08c, #b0704c); }
+.gear { fill: light-dark(#4a4a4a, #d0d0d0); }
+.gear-in { fill: light-dark(#6d6d6d, #ababab); }
+.gear-dot { fill: #1d1d1d; }
+.gear-line, .gear-cable { fill: none; stroke: light-dark(#4a4a4a, #d0d0d0); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.gear-cable { stroke-width: 1.5; }
+.howto { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.howto-art { display: flex; gap: 12px; }
+.howto-art figure { flex: 1; min-width: 0; margin: 0; text-align: center; }
+.howto-art .body-art { width: 100%; height: auto; aspect-ratio: 1; max-height: 300px; margin-bottom: 6px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 0; }
+.facts dt { font-size: 0.8125rem; color: var(--ink-2); }
+.facts dd { margin: 0; font-weight: 600; }
+.howto ol { display: grid; gap: 8px; margin: 0; padding-left: 20px; max-width: 60ch; }
+.plan-art { flex: none; align-self: start; }
+@media (max-width: 760px) { .howto { grid-template-columns: minmax(0, 1fr); gap: 16px; } .howto-art { gap: 8px; } }
 
 /* Treinos planejados */
 .only-mobile { display: none; }

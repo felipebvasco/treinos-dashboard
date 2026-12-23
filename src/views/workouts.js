@@ -3,7 +3,7 @@ import { bodyMap, exerciseArt } from '../body.js';
 import { h, hideKeyboard, toast } from '../dom.js';
 import { dateShort, plural, setText } from '../format.js';
 import { GOALS, preferences } from '../goals.js';
-import { exerciseInfo } from '../library.js';
+import { exerciseInfo, isKnown } from '../library.js';
 import { exerciseHistory } from '../progress.js';
 import { exerciseLink } from '../ui.js';
 import { lastDone, musclesOf, newItem, setCount, workoutsOf } from '../workouts.js';
@@ -96,8 +96,12 @@ function detail(ctx, workout) {
       h('ol', { class: 'card plan-list' }, workout.exercises.map(x => {
         const info = exerciseInfo(x.name, data.exercises);
         const before = history.get(x.name)?.at(-1);
-        return h('li', { class: 'plan-item' }, exerciseArt(x.name, info.group), h('div', {},
-          h('strong', {}, Object.hasOwn(data.exercises, x.name) ? h('a', { href: exerciseLink(x.name) }, x.name) : x.name),
+        const page = Object.hasOwn(data.exercises, x.name) || isKnown(x.name);
+        const href = `${exerciseLink(x.name)}&treino=${encodeURIComponent(workout.id)}`;
+        const art = exerciseArt(x.name, info.group);
+        // O nome ao lado já é o link para quem usa teclado ou leitor de tela
+        return h('li', { class: 'plan-item' }, page ? h('a', { class: 'plan-art', href, tabindex: '-1', 'aria-hidden': 'true' }, art) : art, h('div', {},
+          h('strong', {}, page ? h('a', { href }, x.name) : x.name),
           h('p', {}, `${plural(x.sets, 'série', 'séries')}${x.reps ? ` × ${x.reps}` : ''}${x.rest ? ` · descanso ${restText(x.rest)}` : ''}`),
           before ? h('p', { class: 'sub' }, `Última vez, ${dateShort(before.date)}: ${before.sets.map(setText).join(', ')}`) : '',
           x.notes ? h('p', { class: 'sub plan-notes' }, x.notes) : ''));
