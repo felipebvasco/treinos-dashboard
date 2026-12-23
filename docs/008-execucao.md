@@ -21,8 +21,9 @@ movimentos, o usuário decidiu:
 
 - **Desenhado em código** (SVG), sem imagens de terceiros. Braços e pernas têm tamanho fixo e as juntas são calculadas.
 - **Passo a passo resumido e traduzido** do free-exercise-db (domínio público). Alguns exercícios não existem lá com esse nome
-  (Elevação Lateral na máquina, Agachamento Goblet com halter, Terra Romeno com halter e Elevação Pélvica na máquina): o texto
-  foi adaptado do movimento equivalente.
+  (Elevação Lateral na máquina, Remada Sentada com pegada em V e aberta, Remada na máquina, Pullover na polia, Agachamento
+  Goblet com halter, Terra Romeno com halter, Elevação Pélvica na máquina e Panturrilha em Pé sem peso): o texto foi adaptado
+  do movimento equivalente.
 - **Início e fim** seguem o jeito mais comum de contar a repetição. No Supino na máquina, no Crossover e no Terra Romeno, o texto
   original começa pela outra ponta do mesmo movimento.
 - **As cores vêm do grupo do exercício**, então corrigir o grupo muda o destaque.
@@ -38,3 +39,22 @@ movimentos, o usuário decidiu:
 ## O que o usuário precisa fazer
 
 Só o merge. O `Code.gs` não mudou.
+
+## Revisão neutra
+
+Um agente sem contexto prévio (modelo Sonnet) conferiu os 54 desenhos contra as instruções e testou o site.
+
+**Veredito: APROVADO COM RESSALVAS.** Os pontos foram corrigidos em seguida e conferidos por nós nas imagens e nos testes, sem uma
+segunda rodada:
+
+| Gravidade | Problema | O que foi feito |
+|---|---|---|
+| Média | Crossover, Face Pull e Barra Fixa terminavam numa posição diferente da descrita | Poses refeitas |
+| Média | No Tríceps Francês, o braço escondia a cabeça | Cabeça à frente do braço |
+| Baixa | Cotovelo baixo no Supino na máquina e peito escondido no Crucifixo na máquina | Poses refeitas |
+| Baixa | Pés, mãos e apoio sem contato no Mergulho, no Coice e na Puxada | Ajustados |
+| Baixa | Exercício conhecido, mas sem grupo na planilha, ficava sem destaque no cartão | O desenho usa o grupo do banco |
+| Baixa | Testes não cobriam os braços de frente nem a troca de início e fim | Testes novos |
+| Opinião | A página aberta a partir de um treino não voltava para ele | O link do topo volta ao treino |
+
+Não verificado: Safari e iPhone reais, e o site com a planilha real.

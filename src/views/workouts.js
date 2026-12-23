@@ -97,10 +97,11 @@ function detail(ctx, workout) {
         const info = exerciseInfo(x.name, data.exercises);
         const before = history.get(x.name)?.at(-1);
         const page = Object.hasOwn(data.exercises, x.name) || isKnown(x.name);
+        const href = `${exerciseLink(x.name)}&treino=${encodeURIComponent(workout.id)}`;
         const art = exerciseArt(x.name, info.group);
         // O nome ao lado já é o link para quem usa teclado ou leitor de tela
-        return h('li', { class: 'plan-item' }, page ? h('a', { class: 'plan-art', href: exerciseLink(x.name), tabindex: '-1', 'aria-hidden': 'true' }, art) : art, h('div', {},
-          h('strong', {}, page ? h('a', { href: exerciseLink(x.name) }, x.name) : x.name),
+        return h('li', { class: 'plan-item' }, page ? h('a', { class: 'plan-art', href, tabindex: '-1', 'aria-hidden': 'true' }, art) : art, h('div', {},
+          h('strong', {}, page ? h('a', { href }, x.name) : x.name),
           h('p', {}, `${plural(x.sets, 'série', 'séries')}${x.reps ? ` × ${x.reps}` : ''}${x.rest ? ` · descanso ${restText(x.rest)}` : ''}`),
           before ? h('p', { class: 'sub' }, `Última vez, ${dateShort(before.date)}: ${before.sets.map(setText).join(', ')}`) : '',
           x.notes ? h('p', { class: 'sub plan-notes' }, x.notes) : ''));

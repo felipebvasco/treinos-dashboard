@@ -77,7 +77,7 @@ function side(p) {
     : { knee: shift(near.knee, 5, -2), foot: shift(near.foot, 5, -2), toe: shift(near.toe, 5, -2) };
   const { elbow, hand } = arm(shoulder, p);
   const farArm = p.far?.hand && arm(shift(shoulder, 5, -2), { hand: p.far.hand, elbow: p.far.elbow });
-  const j = { hip, shoulder, head, elbow, hand, ...near, farFoot: far.foot, behind: (k, back) => shift(at(hip, k), up[1] * back, -up[0] * back) };
+  const j = { hip, shoulder, head, elbow, hand, ...near, behind: (k, back) => shift(at(hip, k), up[1] * back, -up[0] * back) };
   const muscles = {
     Peito: ['torso', () => belly(shoulder, hip, 0.16, 0.4, -5, 6, 4.5)],
     Costas: ['torso', () => belly(shoulder, hip, 0.18, 0.62, 5.5, 5.5, 3.5)],

@@ -39,6 +39,26 @@ describe('desenhos da execução', () => {
     }
   });
 
+  it.each(MOVES.filter(m => m.front).map(m => [m.names[0], m]))('%s: braços de frente nunca passam do tamanho real', (_, move) => {
+    for (const [elbow, hand] of [move.a.arm, move.b.arm, move.a.left, move.b.left].filter(Boolean)) {
+      expect(dist([18, 0], elbow)).toBeLessThan(26);
+      expect(dist(elbow, hand)).toBeLessThan(26);
+    }
+  });
+
+  it('não troca início e fim', () => {
+    const { a: benchUp, b: benchDown } = moveOf('Supino Reto (Barra)');
+    expect(benchUp.hand[1]).toBeLessThan(benchDown.hand[1]);
+    const { a: dumbbellDown, b: dumbbellUp } = moveOf('Supino Reto (Halter)');
+    expect(dumbbellUp.hand[1]).toBeLessThan(dumbbellDown.hand[1]);
+    const squat = moveOf('Agachamento (Barra)');
+    expect(squat.b.hip[1]).toBeGreaterThan(squat.a.hip[1]);
+    const pullUp = moveOf('Barra Fixa');
+    expect(pullUp.b.hip[1]).toBeLessThan(pullUp.a.hip[1]);
+    const raise = moveOf('Elevação Lateral (Halter)');
+    expect(raise.b.arm[1][1]).toBeLessThan(raise.a.arm[1][1]);
+  });
+
   it('calcula a junta sem mudar o tamanho dos ossos', () => {
     const k = joint([0, 0], [30, 40], 40, 38, 1);
     expect(dist([0, 0], k)).toBeCloseTo(40);

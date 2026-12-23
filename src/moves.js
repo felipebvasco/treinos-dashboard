@@ -54,7 +54,7 @@ export const MOVES = [
   },
   {
     names: ['Supino (Máquina)'],
-    a: { hip: [78, 112], torso: -6, foot: [114, 154], hand: [94, 74], bones: [18, 22] }, b: { hip: [78, 112], torso: -6, foot: [114, 154], hand: [122, 72] },
+    a: { hip: [78, 112], torso: -6, foot: [114, 154], arm: [85, 90], bones: [8, 18] }, b: { hip: [78, 112], torso: -6, foot: [114, 154], hand: [122, 72] },
     gear: j => [[...bar([48, 157], [48, 16], [108, 16], j.hand), ...reclined(j)], hub(j.hand)],
     steps: ['Ajuste o banco para as alças ficarem na altura do peito e apoie as costas.',
       'Segure as alças com os cotovelos na altura dos ombros.',
@@ -72,9 +72,9 @@ export const MOVES = [
   },
   {
     names: ['Crucifixo (Máquina)'], front: true,
-    a: { ...SIT, arm: [[42, 3], [66, -2]] }, b: { ...SIT, arm: [[23, 12], [5, 8]] },
+    a: { ...SIT, arm: [[42, 3], [66, -2]] }, b: { ...SIT, arm: [[31, 8], [8, -2]] },
     gear: j => [[...frontSeat(j), ...bar([100, 40], [100, 14]), ...j.sides.flatMap(x => bar([100, 14], [x.hand[0], 14], [x.hand[0], x.hand[1] - 9]))],
-      j.sides.flatMap(x => pad([x.hand[0], x.hand[1] - 9], [x.hand[0], x.hand[1] + 9], 2.6))],
+      j.sides.flatMap(x => pad([x.hand[0], x.hand[1] - 7], [x.hand[0], x.hand[1] + 7], 2.4))],
     steps: ['Sente com as costas apoiadas e ajuste o banco para os braços ficarem paralelos ao chão.',
       'Comece com os braços abertos e os cotovelos levemente dobrados.',
       'Solte o ar e junte as alças devagar na frente do peito.',
@@ -82,7 +82,7 @@ export const MOVES = [
   },
   {
     names: ['Crossover na Polia'], front: true,
-    a: { arm: [[41, -4], [63, -12]] }, b: { arm: [[27, 20], [6, 33]] },
+    a: { arm: [[41, -4], [63, -12]] }, b: { arm: [[21, 24], [5, 43]] },
     gear: j => [j.sides.flatMap(x => [...bar([100 + x.s * 76, 157], [100 + x.s * 76, 8]), ...roller([100 + x.s * 72, 12], 4), ...cable([100 + x.s * 71, 13], x.hand)]), j.hands.flatMap(hub)],
     steps: ['Com as polias no alto, segure uma alça em cada mão e dê um passo à frente.',
       'Incline um pouco o tronco e comece com os braços abertos e os cotovelos levemente dobrados.',
@@ -92,15 +92,15 @@ export const MOVES = [
   {
     names: ['Puxada Alta (Cabo)'],
     a: { hip: [86, 112], torso: -12, head: 2, foot: [122, 154], hand: [93, 22] }, b: { hip: [86, 112], torso: -16, head: 0, foot: [122, 154], hand: [92, 71], bones: [20, 23] },
-    gear: j => [[...bar([160, 157], [160, 6], [96, 6]), ...cable([96, 8], j.hand), ...seat(j), ...bar([116, 95], [160, 95])], [...roller([114, 95]), ...hub(j.hand)]],
+    gear: j => [[...bar([160, 157], [160, 6], [96, 6]), ...cable([96, 8], j.hand), ...seat(j), ...bar([116, 98], [160, 98])], [...roller([114, 98]), ...hub(j.hand)]],
     steps: ['Sente com as coxas presas sob o apoio e segure a barra com as mãos além da largura dos ombros.',
       'Comece com os braços estendidos, o peito aberto e o tronco um pouco para trás.',
       'Solte o ar e puxe a barra até a parte de cima do peito, levando os cotovelos para baixo.',
       'Inspire e deixe a barra subir devagar até estender os braços.'],
   },
   {
-    names: ['Barra Fixa'],
-    a: { hip: [102, 104], torso: -12, head: 0, leg: [12, -80], toe: -50, hand: [104, 12] }, b: { hip: [98, 71], torso: -14, head: -4, leg: [12, -80], toe: -50, hand: [104, 12], bones: [22, 24] },
+    names: ['Barra Fixa'], top: -8,
+    a: { hip: [102, 104], torso: -12, head: 0, leg: [12, -80], toe: -50, hand: [104, 12] }, b: { hip: [98, 64.5], torso: -14, head: -4, leg: [12, -80], toe: -50, hand: [104, 12], bones: [22, 24] },
     gear: j => [bar([160, 157], [160, 12], [104, 12]), hub(j.hand)],
     steps: ['Segure a barra com as palmas para a frente, além da largura dos ombros.',
       'Comece pendurado, com os braços estendidos e o peito aberto.',
@@ -200,7 +200,7 @@ export const MOVES = [
   },
   {
     names: ['Face Pull'],
-    a: { ...STAND, hand: [140, 22] }, b: { ...STAND, hand: [111, 19], bones: [13, 26], elbow: 1 },
+    a: { ...STAND, hand: [140, 22] }, b: { ...STAND, arm: [92, 150], bones: [9, 20] },
     gear: j => [high(168, j), hub(j.hand)],
     steps: ['De frente para a polia alta, segure a corda com as duas mãos.',
       'Comece com os braços estendidos na direção da polia.',
@@ -272,7 +272,7 @@ export const MOVES = [
   },
   {
     names: ['Tríceps Francês (Halter)'], top: -34,
-    a: { ...STAND, arm: [176, 180] }, b: { ...STAND, arm: [174, -38] },
+    a: { ...STAND, head: 28, arm: [187, 184] }, b: { ...STAND, head: 28, arm: [187, -30] },
     gear: j => [[], bell(j.hand, 0)],
     steps: ['Em pé, segure um halter com as duas mãos e leve-o acima da cabeça.',
       'Comece com os braços estendidos e os cotovelos perto da cabeça.',
@@ -299,7 +299,7 @@ export const MOVES = [
   },
   {
     names: ['Mergulho no Banco'], top: 28,
-    a: { hip: [80, 106], torso: 0, foot: [146, 146], toe: 150, hand: [64, 110] }, b: { hip: [80, 132], torso: 0, foot: [148, 150], toe: 150, hand: [64, 110], elbow: 1 },
+    a: { hip: [80, 106], torso: 0, foot: [141, 154], toe: 150, hand: [64, 110] }, b: { hip: [80, 132], torso: 0, foot: [141, 154], toe: 150, hand: [64, 110], elbow: 1 },
     gear: () => [[...pad([28, 117], [64, 117]), ...bar([34, 120], [34, 157]), ...bar([60, 120], [60, 157])]],
     steps: ['De costas para o banco, apoie as mãos na borda, na largura dos ombros, e estenda as pernas à frente.',
       'Comece com os braços estendidos e o quadril perto do banco.',
@@ -321,7 +321,7 @@ export const MOVES = [
     gear: j => [[], bell(j.hand, 0)],
     steps: ['Em pé, segure o peso com as duas mãos, junto ao peito.',
       'Mantenha o peito aberto, a cabeça erguida e as costas retas.',
-      'Inspire e desça entre as pernas, até onde conseguir manter a postura.',
+      'Inspire e agache com o quadril entre as pernas, até onde conseguir manter a postura.',
       'Solte o ar e suba empurrando o chão.'],
   },
   {
@@ -424,8 +424,8 @@ export const MOVES = [
   },
   {
     names: ['Coice na Polia'],
-    a: { hip: [84, 80], torso: 22, head: 14, leg: [32, -14], hand: [144, 62], far: { foot: [90, 152] } }, b: { hip: [84, 80], torso: 30, head: 20, leg: [-38, -52], hand: [144, 62], far: { foot: [90, 152] } },
-    gear: j => [[...bar([152, 157], [152, 30]), ...roller([147, 150], 4), ...cable([145, 149], j.foot)]],
+    a: { hip: [84, 80], torso: 22, head: 14, leg: [32, -14], hand: [145, 60], far: { foot: [90, 152] } }, b: { hip: [84, 80], torso: 30, head: 20, leg: [-38, -52], hand: [145, 60], far: { foot: [90, 152] } },
+    gear: j => [[...bar([148, 157], [148, 30]), ...roller([143, 150], 4), ...cable([141, 149], j.foot)]],
     steps: ['Prenda a tornozeleira na polia baixa, fique de frente para o aparelho e segure nele.',
       'Dobre um pouco os joelhos e o quadril e firme o abdômen.',
       'Solte o ar e leve a perna para trás, em arco, até onde for confortável.',
