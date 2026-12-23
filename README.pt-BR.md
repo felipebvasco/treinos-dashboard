@@ -27,7 +27,8 @@ Não custa nada: site estático na Vercel, Google Apps Script como API e Google 
   outros, com séries, repetições, descanso e observações. Cada exercício mostra o que você fez na última vez.
 - **Banco com mais de 300 exercícios em português**, com busca por nome (também em inglês), músculo ou equipamento, e criação dos
   que faltarem, com aviso quando já existe um parecido.
-- **Desenho do músculo trabalhado** em cada exercício e em cada treino, feito para este projeto.
+- **Como fazer**: posição inicial e final, músculos trabalhados e passo a passo de mais de 50 exercícios, desenhados em
+  código para este projeto. Os outros mostram o músculo trabalhado.
 - **Recordes por número de repetições**: a maior carga em cada quantidade de repetições, além da melhor série em volume.
 - **Relatório mensal**: treinos, volume, séries, repetições, tempo, recordes e distribuição muscular, comparados com o mês
   anterior.
@@ -162,6 +163,8 @@ src/catalog.js        movimentos conhecidos e exercícios para sugerir
 src/library.js        banco de exercícios, busca e nomes parecidos
 src/workouts.js       treinos planejados e os deduzidos do histórico
 src/body.js           desenho dos músculos
+src/figure.js         boneco articulado e equipamentos dos desenhos de execução
+src/moves.js          posição inicial, posição final e passo a passo de cada exercício
 src/chart.js          gráficos
 src/ui.js             peças de tela compartilhadas
 src/demo.js           treinos fictícios
@@ -194,6 +197,7 @@ docs/                 um arquivo por entrega, mais o guia de setup
 5. Do acompanhamento ao registro, para um dia dispensar o Hevy:
    - ✅ 5a: exercícios em cartões por grupo muscular
    - ✅ 5b: banco de exercícios, criação de exercícios, montagem de treinos e desenho dos músculos
+   - ✅ Desenhos de execução, primeira parte: início, fim e passo a passo de mais de 50 exercícios
    - Fotos próprias nos exercícios, guardadas no Drive
    - 5c: começar treino, com cronômetro, notas, RPE, cardio e uso sem internet
    - 5d: perfil, peso, medidas, calorias e envio ao Apple Saúde

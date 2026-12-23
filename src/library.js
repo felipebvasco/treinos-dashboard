@@ -370,6 +370,7 @@ const ALIASES = { cable: 'Cabo', barbell: 'Barra', 'barra w': 'Barra', dumbbell:
 const gear = (own, known) => (EQUIPMENT_ALL.includes(own) ? own : known || ALIASES[fold(own)] || own);
 
 const BY_NAME = new Map(LIBRARY.map(x => [x.name, x]));
+export const isKnown = name => BY_NAME.has(name);
 
 /** Dados de um exercício: o que está na planilha vale; o que faltar vem do banco. */
 export function exerciseInfo(name, exercises = {}) {
